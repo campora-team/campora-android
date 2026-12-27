@@ -175,7 +175,6 @@ internal fun BoxScope.AvatarRingSlot(
     )
 }
 
-/** Renders a Brushed Metal Plate nameplate (拉丝金属小方牌) with micro-rivets and bevel highlights. */
 @Composable
 internal fun NameplateChip(
     nameplate: NameplateItem?,
@@ -184,60 +183,16 @@ internal fun NameplateChip(
 ) {
     if (nameplate == null) return
     val fgStart = Color(CosmeticsCodec.parseColorArgb(if (dark) nameplate.darkFgHex else nameplate.lightFgHex, 0xFF0E4F43L))
-    val rawEnd = Color(CosmeticsCodec.parseColorArgb(if (dark) nameplate.darkEndFgHex else nameplate.lightEndFgHex, fgStart.toArgb().toLong() and 0xFFFFFFFFL))
-    val sheenMid = if (fgStart == rawEnd) lerp(fgStart, Color.White, 0.26f) else rawEnd
-    val shape = RoundedCornerShape(6.dp)
-    val metalBrush = Brush.linearGradient(
-        0.0f to fgStart,
-        0.48f to sheenMid,
-        1.0f to fgStart
-    )
-    Box(
+    val ink = lerp(fgStart, if (dark) Color.White else Color.Black, if (dark) 0.55f else 0.38f)
+    Text(
+        text = nameplate.label,
         modifier = modifier
-            .clip(shape)
-            .background(metalBrush)
-            .border(0.75.dp, Color.White.copy(alpha = 0.32f), shape)
-            .drawWithContent {
-                drawContent()
-                val stroke = 0.8.dp.toPx()
-                drawLine(
-                    color = Color.White.copy(alpha = 0.36f),
-                    start = Offset(3.dp.toPx(), stroke / 2f),
-                    end = Offset(size.width - 3.dp.toPx(), stroke / 2f),
-                    strokeWidth = stroke
-                )
-                drawLine(
-                    color = Color.Black.copy(alpha = 0.18f),
-                    start = Offset(3.dp.toPx(), size.height - stroke / 2f),
-                    end = Offset(size.width - 3.dp.toPx(), size.height - stroke / 2f),
-                    strokeWidth = stroke
-                )
-            }
-            .padding(horizontal = 7.5.dp, vertical = 3.5.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.5.dp)
-        ) {
-            Box(
-                Modifier.size(2.5.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.72f))
-            )
-            Text(
-                text = nameplate.label,
-                fontSize = 10.5.sp,
-                lineHeight = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.4.sp,
-                color = Color.White,
-                maxLines = 1
-            )
-            Box(
-                Modifier.size(2.5.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.72f))
-            )
-        }
-    }
+            .background(fgStart.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        color = ink,
+        fontSize = 10.sp,
+        lineHeight = 13.sp,
+        fontWeight = FontWeight.Medium,
+        maxLines = 1
+    )
 }

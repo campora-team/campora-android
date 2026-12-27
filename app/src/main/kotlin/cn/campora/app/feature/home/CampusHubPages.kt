@@ -37,47 +37,86 @@ import cn.campora.app.navigation.BusinessGroup
 import cn.campora.app.navigation.BusinessNavigation
 
 @Composable internal fun destinationGlyph(route: String): ImageVector = when (route) {
-    "schedule" -> ColorSettingsGlyphs.clock
-    "grades" -> ColorSettingsGlyphs.identity
-    "exams" -> ColorSettingsGlyphs.academic
-    "assignments" -> ColorSettingsGlyphs.homework
-    "rooms" -> ColorSettingsGlyphs.classroom
-    "official_academic" -> ColorSettingsGlyphs.academic
-    "official_cloud" -> ColorSettingsGlyphs.database
-    "map" -> ColorSettingsGlyphs.map
-    "bus" -> ColorSettingsGlyphs.bus
-    "library" -> ColorSettingsGlyphs.terms
-    "dining" -> ColorSettingsGlyphs.location
-    "notices" -> ColorSettingsGlyphs.info
-    else -> ColorSettingsGlyphs.info
+    "schedule" -> SettingsGlyphs.clock
+    "grades" -> SettingsGlyphs.identity
+    "exams" -> SettingsGlyphs.academic
+    "assignments" -> SettingsGlyphs.homework
+    "rooms" -> SettingsGlyphs.classroom
+    "official_academic" -> SettingsGlyphs.academic
+    "official_cloud" -> SettingsGlyphs.database
+    "map" -> SettingsGlyphs.map
+    "bus" -> SettingsGlyphs.bus
+    "library" -> SettingsGlyphs.terms
+    "dining" -> SettingsGlyphs.location
+    "notices" -> SettingsGlyphs.info
+    else -> SettingsGlyphs.info
 }
 
-/** Top-level Functions tab (功能): holds the Campus Services entry card now, leaving room for future features. */
+@Composable internal fun ServiceGrid(
+    entries: List<cn.campora.app.navigation.BusinessDestination>,
+    go: (String) -> Unit
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val columns = (maxWidth.value / (76f * scale.coerceAtLeast(1f))).toInt().coerceIn(1, 4)
+        Column {
+            entries.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { entry ->
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                .campusClickable(role = Role.Button) { go(entry.route) }
+                                .padding(horizontal = 2.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            HomeGlyph(destinationGlyph(entry.route))
+                            Text(
+                                if (entry.external) entry.title + " ↗" else entry.title,
+                                style = CampusTypography.badge,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
 @Composable internal fun FunctionsHubPage(
     context: CampusBusinessContext,
     go: (String) -> Unit
 ) {
+    val groups = CampusBusinessPolicy.visibleGroups(context)
     Page {
-        item(key = "functions-campus-services") {
+        item { HomeSection("功能", "管理常用服务") { go("services/detail") } }
+        if (groups.isEmpty()) item {
             CampusListGroup {
                 CampusListRow(
-                    icon = ColorSettingsGlyphs.campus,
-                    iconTint = Color.Unspecified,
-                    title = "校园服务",
-                    subtitle = if (context.stage == CampusStage.NO_SCHOOL) "先选择学校" else "教务、查询与校园工具",
-                    large = true,
-                    onClick = { go("services/detail") }
+                    icon = SettingsGlyphs.campus,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    title = if (context.stage == CampusStage.NO_SCHOOL) "选择学校" else "校园服务",
+                    onClick = { go(if (context.stage == CampusStage.NO_SCHOOL) "my/school" else "services/detail") }
                 )
             }
         }
-        item(key = "functions-campus-news") {
+        groups.forEach { group ->
+            item {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Text(group.title, style = CampusTypography.listTitleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ServiceGrid(group.entries, go)
+                }
+            }
+        }
+        item {
             CampusListGroup {
                 CampusListRow(
-                    icon = ColorSettingsGlyphs.info,
-                    iconTint = Color.Unspecified,
+                    icon = SettingsGlyphs.info,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
                     title = "校园资讯",
-                    subtitle = "校内通知、文章导入与摘要",
-                    large = true,
                     onClick = { go("news") }
                 )
             }
@@ -129,7 +168,6 @@ import cn.campora.app.navigation.BusinessNavigation
         modifier: Modifier = Modifier,
         onClick: (() -> Unit)? = null
     ) {
-        val chipBg = if (dark) CampusPalette.control(dark) else CampusPalette.background(dark)
         val badgeFill = when (badge) {
             "−" -> CampusPalette.danger(dark)
             "↗" -> Color.White
@@ -159,14 +197,13 @@ import cn.campora.app.navigation.BusinessNavigation
         ) {
             Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
                 Box(
-                    Modifier.size(50.dp)
-                        .background(chipBg, RoundedCornerShape(15.dp)),
+                    Modifier.size(50.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         icon,
                         contentDescription = null,
-                        tint = Color.Unspecified,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -212,8 +249,8 @@ import cn.campora.app.navigation.BusinessNavigation
             item(key = "more-select-school") {
                 CampusListGroup {
                     CampusListRow(
-                        icon = ColorSettingsGlyphs.campus,
-                        iconTint = Color.Unspecified,
+                        icon = SettingsGlyphs.campus,
+                        iconTint = MaterialTheme.colorScheme.onSurface,
                         title = "选择学校",
                         subtitle = "根据学校展示可用功能",
                         large = true,
@@ -225,8 +262,8 @@ import cn.campora.app.navigation.BusinessNavigation
             item(key = "more-empty") {
                 CampusListGroup {
                     CampusListRow(
-                        icon = ColorSettingsGlyphs.shield,
-                        iconTint = Color.Unspecified,
+                        icon = SettingsGlyphs.shield,
+                        iconTint = MaterialTheme.colorScheme.onSurface,
                         title = "统一身份认证",
                         subtitle = "本校校园服务尚未接入",
                         large = true,
@@ -483,7 +520,7 @@ import cn.campora.app.navigation.BusinessNavigation
                 if (i > 0) CampusDivider()
                 CampusListRow(
                     icon = destinationGlyph(d.route),
-                    iconTint = Color.Unspecified,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
                     title = d.title,
                     trailing = if (d.external) CampusRowTrailing.EXTERNAL else CampusRowTrailing.CHEVRON,
                     onClick = { go(d.route) }
