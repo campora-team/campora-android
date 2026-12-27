@@ -52,6 +52,39 @@ import cn.campora.app.navigation.BusinessNavigation
     else -> SettingsGlyphs.info
 }
 
+@Composable internal fun ServiceGrid(
+    entries: List<cn.campora.app.navigation.BusinessDestination>,
+    go: (String) -> Unit
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val columns = (maxWidth.value / (76f * scale.coerceAtLeast(1f))).toInt().coerceIn(1, 4)
+        Column {
+            entries.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { entry ->
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                .campusClickable(role = Role.Button) { go(entry.route) }
+                                .padding(horizontal = 2.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            HomeGlyph(destinationGlyph(entry.route))
+                            Text(
+                                if (entry.external) entry.title + " ↗" else entry.title,
+                                style = CampusTypography.badge,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
 @Composable internal fun FunctionsHubPage(
     context: CampusBusinessContext,
     go: (String) -> Unit
@@ -74,23 +107,7 @@ import cn.campora.app.navigation.BusinessNavigation
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Text(group.title, style = CampusTypography.listTitleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    group.entries.chunked(4).forEach { entries ->
-                        Row(Modifier.fillMaxWidth()) {
-                            entries.forEach { entry ->
-                                Column(
-                                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                                        .campusClickable(role = Role.Button) { go(entry.route) }
-                                        .padding(horizontal = 2.dp, vertical = 14.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    HomeGlyph(destinationGlyph(entry.route))
-                                    Text(if (entry.external) entry.title + " ↗" else entry.title, style = CampusTypography.badge, textAlign = TextAlign.Center)
-                                }
-                            }
-                            repeat(4 - entries.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
+                    ServiceGrid(group.entries, go)
                 }
             }
         }

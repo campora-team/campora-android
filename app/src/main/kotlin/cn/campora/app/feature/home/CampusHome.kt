@@ -29,6 +29,7 @@ import cn.campora.app.data.*
 import cn.campora.app.design.*
 import cn.campora.app.feature.academic.AcademicExamsLogic
 import cn.campora.app.feature.academic.AcademicLogic
+import cn.campora.app.feature.academic.AcademicAssignmentsLogic
 import cn.campora.app.feature.academic.ExamPhase
 import cn.campora.app.feature.academic.visibleCourses
 import cn.campora.app.motion.rememberCampusListState
@@ -204,7 +205,11 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     val supportsAcademic = context.provider.supportsMobileAcademic
     val showAssignments = "assignments" in capabilities && context.identity != null
     val showExams = "exams" in capabilities && context.identity != null
-    val hasShortcuts = listOf("grades", "rooms", "map", "bus").any { it in capabilities }
+    val availableShortcuts = remember(context.provider, homeShortcuts) {
+        val entries = cn.campora.app.navigation.BusinessNavigation.entries
+            .filter { it.route in capabilities }.associateBy { it.route }
+        homeShortcuts.distinct().mapNotNull { entries[it] }.take(8)
+    }
     val showDashboard = context.provider.supportsMobileAcademic && (context.stage == CampusStage.ACADEMIC_CONNECTED || context.mobile.schedule != null)
     val schedule = if (showDashboard) data.optJSONObject("academicSchedule") else null
     val week = dashboardWeek(schedule, date)
@@ -213,16 +218,34 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     val feature = HomeDashboardLogic.featured(courses, tomorrow, now)
         ?: tomorrow.minByOrNull { it.start }?.takeIf { now.hour >= 18 && courses.isEmpty() }
     val assignments = if (showAssignments) data.optJSONObject("assignmentSnapshot") else null
-    val pending = remember(assignments) {
-        assignments?.optJSONArray("items").objects().count { AcademicLogic.assignmentMatches(it.text("status"), "pending") }
+    fun dayLabel(day: LocalDate) = when (day) {
+        date -> "今天"
+        date.plusDays(1) -> "明天"
+        else -> "${day.monthValue}月${day.dayOfMonth}日"
+    }
+    val assignmentSummary = remember(assignments, now) {
+        val rows = assignments?.optJSONArray("items").objects()
+        val pending = rows.count { AcademicLogic.assignmentMatches(it.text("status"), "pending") }
+        val nearest = AcademicAssignmentsLogic.nearestPending(rows, now.toLocalDateTime())
+        val raw = nearest?.first?.text("due").orEmpty()
+        val due = AcademicAssignmentsLogic.parseDueDateTime(raw)
+        val time = if (due != null && ':' in raw) " " + due.format(homeTimeFormat) else ""
+        val summary = when {
+            pending == 0 -> "暂无待交"
+            due == null -> "$pending 项 · 截止时间待确认"
+            nearest?.second == true -> "$pending 项 · 有作业已逾期"
+            else -> "$pending 项 · ${dayLabel(due.toLocalDate())}$time 截止"
+        }
+        if (assignments?.optBoolean("mobileLive") == true) summary else "上次同步 · $summary"
     }
     val exams = if (showDashboard) data.optJSONObject("examSnapshot") else null
     val examItems = remember(exams, date, nowTime) {
         AcademicExamsLogic.buildItems(exams?.optJSONArray("items").objects(), date, nowTime)
     }
-    val nextExamsCount = remember(examItems) {
-        examItems.count { (it.phase == ExamPhase.TODAY || it.phase == ExamPhase.UPCOMING) && (it.daysDelta ?: 99L) < 14L }
-    }
+    val upcomingDates = examItems.filter {
+        (it.phase == ExamPhase.TODAY || it.phase == ExamPhase.UPCOMING) && (it.daysDelta ?: 99L) < 14L
+    }.mapNotNull { it.date }
+    val firstExam = upcomingDates.minOrNull()
     val undated = remember(examItems) { examItems.count { it.phase == ExamPhase.UNDATED } }
 
     fun openLesson(lesson: HomeLesson) {
@@ -321,8 +344,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                         when {
                             context.assignmentState.busy -> "同步中"
                             assignments == null -> "前往同步"
-                            assignments.optBoolean("mobileLive") -> "$pending 项"
-                            else -> "上次同步 · $pending 项"
+                            else -> assignmentSummary
                         }
                     ) { go("assignments") }
                     if (showAssignments && showExams) CampusDivider()
@@ -331,48 +353,19 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                         when {
                             context.mobile.busy -> "同步中"
                             exams == null -> "尚未获取"
-                            undated > 0 && nextExamsCount == 0 -> "$undated 场时间待确认"
-                            undated > 0 -> "14 天内 $nextExamsCount 场 · 另 $undated 场时间待确认"
-                            else -> "14 天内 $nextExamsCount 场"
+                            firstExam == null && undated > 0 -> "$undated 场时间待确认"
+                            firstExam == null -> "14 天内暂无考试"
+                            else -> "${dayLabel(firstExam)} · 14 天内 ${upcomingDates.size} 场" +
+                                if (undated > 0) " · 另 $undated 场时间待确认" else ""
                         }
                     ) { go("exams") }
                 }
             }
         }
-        if (hasShortcuts) item(key = "home-services") {
+        if (availableShortcuts.isNotEmpty()) item(key = "home-services") {
             Column(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 HomeSection("常用服务", "全部") { go("services/detail") }
-                Box {
-                    val availableShortcuts: List<cn.campora.app.navigation.BusinessDestination> = remember(context.provider, homeShortcuts) {
-                        val allEntries = cn.campora.app.navigation.BusinessNavigation.entries
-                            .filter { context.provider.capabilities.containsKey(it.route) }
-                            .associateBy { it.route }
-                        homeShortcuts.mapNotNull { allEntries[it] }.take(8)
-                    }
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        availableShortcuts.chunked(4).forEach { rowItems ->
-                            Row(Modifier.fillMaxWidth()) {
-                                rowItems.forEach { entry ->
-                                    Column(
-                                        Modifier.weight(1f)
-                                            .clip(RoundedCornerShape(16.dp))
-                                            .campusClickable(role = Role.Button) { go(entry.route) }
-                                            .padding(horizontal = 3.dp, vertical = 10.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        HomeGlyph(destinationGlyph(entry.route))
-                                        Text(entry.title, style = CampusTypography.badge, textAlign = TextAlign.Center, maxLines = 1)
-                                    }
-                                }
-                                repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
-                            }
-                        }
-                    }
-                }
+                ServiceGrid(availableShortcuts, go)
             }
         }
     }

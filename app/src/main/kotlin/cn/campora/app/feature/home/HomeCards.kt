@@ -191,9 +191,21 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(icon, null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
-        Text(label, style = CampusTypography.listTitleMedium)
-        Text(summary, Modifier.weight(1f), style = CampusTypography.secondaryBody,
-            color = scheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            if (maxWidth < (216f * scale).dp || summary.length > 15) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(label, style = CampusTypography.listTitleMedium)
+                    Text(summary, style = CampusTypography.secondaryBody, color = scheme.onSurfaceVariant)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = CampusTypography.listTitleMedium)
+                    Text(summary, Modifier.weight(1f).padding(start = 6.dp), style = CampusTypography.secondaryBody,
+                        color = scheme.onSurfaceVariant, textAlign = TextAlign.End)
+                }
+            }
+        }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }
