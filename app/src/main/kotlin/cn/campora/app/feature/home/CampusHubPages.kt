@@ -64,7 +64,7 @@ import cn.campora.app.navigation.BusinessNavigation
                     icon = ColorSettingsGlyphs.campus,
                     iconTint = Color.Unspecified,
                     title = "校园服务",
-                    subtitle = if (context.stage == CampusStage.NO_SCHOOL) "选择学校后查看可用服务" else "首页快捷入口与本校服务",
+                    subtitle = if (context.stage == CampusStage.NO_SCHOOL) "先选择学校" else "教务、查询与校园工具",
                     large = true,
                     onClick = { go("services/detail") }
                 )
@@ -76,7 +76,7 @@ import cn.campora.app.navigation.BusinessNavigation
                     icon = ColorSettingsGlyphs.info,
                     iconTint = Color.Unspecified,
                     title = "校园资讯",
-                    subtitle = "公开通知聚合、文章导入与 AI 总结（不配置 AI 亦可浏览）",
+                    subtitle = "校内通知、文章导入与摘要",
                     large = true,
                     onClick = { go("news") }
                 )

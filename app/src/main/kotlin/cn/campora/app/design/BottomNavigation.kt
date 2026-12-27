@@ -121,6 +121,7 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                var aiHappyTrigger by remember { mutableIntStateOf(0) }
                 val aiButton: @Composable () -> Unit = {
                     val aiInteraction = rememberCampusPressSource()
                     val aiPressed by aiInteraction.collectIsPressedAsState()
@@ -144,6 +145,7 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                                 role = Role.Button,
                                 onClick = {
                                     feedback()
+                                    aiHappyTrigger += 1
                                     onOpenAi()
                                 }
                             )
@@ -153,7 +155,9 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                         AiSparkleIcon(
                             color = ClassicActiveInk,
                             modifier = Modifier.size(38.dp),
-                            gazeEnabled = true
+                            gazeEnabled = true,
+                            happyTrigger = aiHappyTrigger,
+                            happy = aiPressed
                         )
                     }
                 }

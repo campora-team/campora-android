@@ -663,7 +663,6 @@ import cn.campora.app.school.*
                     onOpenHelpFeedback = { settleDrawer(false) { returnToDrawerOnExit = true; goLatest("settings/about") } },
                     onOpenSettings = { settleDrawer(false) { returnToDrawerOnExit = true; goLatest("settings") } },
                     activeRing = scopedCosmetics.activeRing,
-                    activeNameplate = scopedCosmetics.activeNameplate,
                     nameplateSlot = scopedCosmetics.activeNameplate?.let { plate ->
                         { cn.campora.app.feature.account.NameplateChip(plate, dark = drawerDark) }
                     },

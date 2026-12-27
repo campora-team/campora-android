@@ -335,24 +335,24 @@ internal object CampusHeaderGeometry {
                 }
             } else if(right==HeaderRight.Plus && menuEligible) {
                 CampusOverflowMenu(quickMenu.state,belowTrigger=true,menuWidth=campusOverflowWidth(listOf("扫一扫","下载内容")),revealState=quickReveal) {
-                    FloatingMenuRow("扫一扫",scanGlyph,ink,first=true) {
+                    FloatingMenuRow("扫一扫",ColorSettingsGlyphs.scan,ink,coloredIcon=true,first=true) {
                         navigateFromMenu("scanner")
                     }
-                    FloatingMenuRow("下载内容",SettingsGlyphs.download,ink,last=true) {
+                    FloatingMenuRow("下载内容",ColorSettingsGlyphs.download,ink,coloredIcon=true,last=true) {
                         navigateFromMenu("downloads")
                     }
                 }
             } else if(settingsEligible && settings!=null) {
                 CampusOverflowMenu(settings.menu.state,belowTrigger=true,menuWidth=campusOverflowWidth(listOf("报告应用问题","帮助中心","使用条款","隐私政策","开源许可"))) {
-                    FloatingMenuRow("报告应用问题",SettingsGlyphs.report,ink,first=true) {
+                    FloatingMenuRow("报告应用问题",ColorSettingsGlyphs.report,ink,coloredIcon=true,first=true) {
                         settings.menu.select { settings.open("https://github.com/campora-team/campora-android/issues") }
                     }
-                    FloatingMenuRow("帮助中心",SettingsGlyphs.help,ink) {
+                    FloatingMenuRow("帮助中心",ColorSettingsGlyphs.help,ink,coloredIcon=true) {
                         settings.menu.select { settings.open("https://github.com/campora-team/campora-android/blob/main/README.md") }
                     }
-                    FloatingMenuRow("使用条款",SettingsGlyphs.terms,ink) { settings.menu.select { settings.openSection("使用条款") } }
-                    FloatingMenuRow("隐私政策",SettingsGlyphs.shield,ink) { settings.menu.select { settings.openSection("隐私政策") } }
-                    FloatingMenuRow("开源许可",SettingsGlyphs.code,ink,last=true) { settings.menu.select { settings.openSection("开源许可") } }
+                    FloatingMenuRow("使用条款",ColorSettingsGlyphs.terms,ink,coloredIcon=true) { settings.menu.select { settings.openSection("使用条款") } }
+                    FloatingMenuRow("隐私政策",ColorSettingsGlyphs.shield,ink,coloredIcon=true) { settings.menu.select { settings.openSection("隐私政策") } }
+                    FloatingMenuRow("开源许可",ColorSettingsGlyphs.code,ink,coloredIcon=true,last=true) { settings.menu.select { settings.openSection("开源许可") } }
                 }
             } else if(authInfoMenuEligible && settings!=null) {
                 CampusOverflowMenu(settings.menu.state,belowTrigger=true,menuWidth=272.dp) {
@@ -372,7 +372,7 @@ internal object CampusHeaderGeometry {
                             thickness=.5.dp,
                             color=CampusPalette.divider(dark)
                         )
-                        FloatingMenuRow("认证错误码说明",SettingsGlyphs.info,ink,last=true) {
+                        FloatingMenuRow("认证错误码说明",ColorSettingsGlyphs.info,ink,coloredIcon=true,last=true) {
                             settings.menu.select { settings.openSection("认证错误码说明") }
                         }
                     }

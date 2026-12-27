@@ -319,7 +319,7 @@ internal class CampusOverflowSelection {
     }
 }
 @Composable internal fun FloatingMenuRow(
-    label:String,icon:ImageVector,ink:Color,subtitle:String="",brandLogo:Boolean=false,
+    label:String,icon:ImageVector,ink:Color,subtitle:String="",brandLogo:Boolean=false,coloredIcon:Boolean=false,
     first:Boolean=false,last:Boolean=false,interactive:Boolean=LocalOverflowInteractive.current,onClick:()->Unit
 ) {
     val interaction=rememberCampusPressSource()
@@ -338,7 +338,7 @@ internal class CampusOverflowSelection {
         .padding(horizontal=CampusOverflowMetrics.horizontal),verticalAlignment=Alignment.CenterVertically) {
         if(brandLogo) Icon(androidx.compose.ui.res.painterResource(R.drawable.brand_mark_mono),null,
             tint=ink,modifier=Modifier.size(CampusOverflowMetrics.iconSize))
-        else Icon(icon,null,tint=ink,modifier=Modifier.size(CampusOverflowMetrics.iconSize))
+        else Icon(icon,null,tint=if(coloredIcon) Color.Unspecified else ink,modifier=Modifier.size(CampusOverflowMetrics.iconSize))
         Spacer(Modifier.width(CampusOverflowMetrics.iconGap))
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
             Text(label,color=ink,fontSize=17.sp,fontWeight=FontWeight.Medium,

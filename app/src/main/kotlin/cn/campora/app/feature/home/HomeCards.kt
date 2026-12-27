@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.campora.app.feature.academic.courseColor
 import cn.campora.app.design.*
 import java.time.Duration
@@ -61,7 +62,7 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
     val mins = HomeDashboardLogic.minutesUntil(lesson, now)
     val duration = Duration.between(lesson.start, lesson.end).seconds.coerceAtLeast(1)
     val left = Duration.between(now.toLocalTime(), lesson.end).seconds.coerceIn(0, duration)
-    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -96,14 +97,19 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Spacer(
                 Modifier.padding(vertical = 3.dp)
-                    .width(3.dp)
+                    .width(4.dp)
                     .fillMaxHeight()
                     .background(courseColor(lesson.name), CampusShapes.pill)
             )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     lesson.name,
-                    style = CampusTypography.coreValue,
+                    style = CampusTypography.coreValue.copy(
+                        fontSize = 22.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.4).sp
+                    ),
                     color = CampusPalette.ink(dark),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -214,7 +220,16 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
                     Text(label, Modifier.weight(1f), style = CampusTypography.secondaryBody.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = muted, modifier = Modifier.size(16.dp))
                 }
-                Text(value, style = CampusTypography.pageTitle, color = valueColor)
+                Text(
+                    value,
+                    style = CampusTypography.pageTitle.copy(
+                        fontSize = 28.sp,
+                        lineHeight = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.6).sp
+                    ),
+                    color = valueColor
+                )
                 Text(subtitle, style = CampusTypography.badge, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

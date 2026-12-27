@@ -76,62 +76,51 @@ import cn.campora.app.school.CampusSchools
 
     Page {
         item(key = "my-account-header") {
-            val activePlate = cosmetics.activeNameplate
-            cn.campora.app.feature.account.NameplateBannerSurface(
-                nameplate = activePlate,
-                dark = dark,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp)
+            Row(
+                Modifier.fillMaxWidth()
+                    .campusProfileClickable { go(if (profile != null) "my/profile" else "settings/account") }
+                    .padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 18.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .campusProfileClickable { go(if (profile != null) "my/profile" else "settings/account") }
-                        .padding(
-                            horizontal = if (activePlate != null) 14.dp else 4.dp,
-                            vertical = if (activePlate != null) 14.dp else 6.dp
-                        ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    cn.campora.app.feature.account.AvatarWithRing(
-                        size = 64.dp,
-                        ring = cosmetics.activeRing,
-                        dark = dark,
-                        avatarModel = avatarModel,
-                        contentDescription = "账户头像",
-                        muted = muted,
-                        placeholderIconSize = 28.dp,
-                        strokeWidth = 2.5.dp,
-                        ringGap = 2.5.dp
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                profile?.nickname?.ifBlank { "Campora 用户" } ?: "登录 / 注册账户",
-                                style = CampusTypography.pageTitle.copy(fontSize = CampusTypography.coreValue.fontSize.times(1.09f), fontWeight = FontWeight.SemiBold),
-                                color = scheme.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            cn.campora.app.feature.account.NameplateChip(activePlate, dark = dark)
-                        }
+                cn.campora.app.feature.account.AvatarWithRing(
+                    size = 64.dp,
+                    ring = cosmetics.activeRing,
+                    dark = dark,
+                    avatarModel = avatarModel,
+                    contentDescription = "账户头像",
+                    muted = muted,
+                    placeholderIconSize = 28.dp,
+                    strokeWidth = 2.5.dp,
+                    ringGap = 2.5.dp
+                )
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Text(
-                            when {
-                                profile == null -> "使用邮箱或 QQ 生成 Campora ID"
-                                profile.accountUid.isNotBlank() -> "Campora ID · ${profile.accountUid}"
-                                profile.email.isNotBlank() -> profile.email
-                                else -> "QQ 账户"
-                            },
-                            style = CampusTypography.secondaryBody,
-                            color = muted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            profile?.nickname?.ifBlank { "Campora 用户" } ?: "登录 / 注册账户",
+                            style = CampusTypography.pageTitle.copy(fontSize = CampusTypography.coreValue.fontSize.times(1.09f), fontWeight = FontWeight.SemiBold),
+                            color = scheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
+                        cn.campora.app.feature.account.NameplateChip(cosmetics.activeNameplate, dark = dark)
                     }
+                    Text(
+                        when {
+                            profile == null -> "使用邮箱或 QQ 生成 Campora ID"
+                            profile.accountUid.isNotBlank() -> "Campora ID · ${profile.accountUid}"
+                            profile.email.isNotBlank() -> profile.email
+                            else -> "QQ 账户"
+                        },
+                        style = CampusTypography.secondaryBody,
+                        color = muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

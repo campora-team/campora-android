@@ -41,10 +41,8 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import cn.campora.app.data.AvatarLocalCache
 import cn.campora.app.data.AvatarRingItem
-import cn.campora.app.data.NameplateItem
 import cn.campora.app.data.QqProfile
 import cn.campora.app.design.*
-import cn.campora.app.feature.account.NameplateBannerSurface
 import cn.campora.app.feature.account.AvatarWithRing
 import cn.campora.app.school.CampusSchools
 
@@ -73,7 +71,6 @@ internal fun PushDrawerPanel(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     activeRing: AvatarRingItem? = null,
-    activeNameplate: NameplateItem? = null,
     nameplateSlot: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -109,11 +106,13 @@ internal fun PushDrawerPanel(
         }
     }
 
-    val appearanceIcon = SettingsGlyphs.appearance
-    val quickEntries = remember(appearanceIcon, hasUnreadNotices, hasUnreadInbox) {
+    val notificationsIcon = ColorSettingsGlyphs.notifications
+    val inboxIcon = ColorSettingsGlyphs.inbox
+    val appearanceIcon = ColorSettingsGlyphs.appearance
+    val quickEntries = remember(notificationsIcon, inboxIcon, appearanceIcon, hasUnreadNotices, hasUnreadInbox) {
         listOf(
-            DrawerMenuItem("notices", "通知", Icons.Outlined.Notifications, if (hasUnreadNotices) 1 else 0),
-            DrawerMenuItem("inbox", "收件箱", Icons.Outlined.MailOutline, if (hasUnreadInbox) 1 else 0),
+            DrawerMenuItem("notices", "通知", notificationsIcon, if (hasUnreadNotices) 1 else 0),
+            DrawerMenuItem("inbox", "收件箱", inboxIcon, if (hasUnreadInbox) 1 else 0),
             DrawerMenuItem("personalization", "个性化", appearanceIcon)
         )
     }
@@ -133,60 +132,53 @@ internal fun PushDrawerPanel(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
         ) {
-            // Top personal showcase with panoramic ambient banner when a nameplate is equipped
-            NameplateBannerSurface(
-                nameplate = activeNameplate,
-                dark = dark,
-                shape = RoundedCornerShape(16.dp),
+            // Top personal showcase with comfortable rounded press target
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp, bottom = 14.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .campusClickable(role = Role.Button, onClick = onOpenProfile)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .campusClickable(role = Role.Button, onClick = onOpenProfile)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AvatarWithRing(
-                        size = 64.dp,
-                        ring = activeRing,
-                        dark = dark,
-                        avatarModel = avatarModel,
-                        contentDescription = "用户头像",
-                        muted = muted,
-                        placeholderIconSize = 28.dp,
-                        strokeWidth = 2.5.dp,
-                        ringGap = 2.5.dp
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = profile?.nickname?.ifBlank { "Campora 用户" } ?: "登录 / 注册",
-                                fontSize = 20.sp,
-                                lineHeight = 26.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            nameplateSlot?.invoke()
-                        }
-                        if (schoolLabel.isNotBlank()) {
-                            Text(
-                                text = schoolLabel,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                color = muted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                AvatarWithRing(
+                    size = 64.dp,
+                    ring = activeRing,
+                    dark = dark,
+                    avatarModel = avatarModel,
+                    contentDescription = "用户头像",
+                    muted = muted,
+                    placeholderIconSize = 28.dp,
+                    strokeWidth = 2.5.dp,
+                    ringGap = 2.5.dp
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = profile?.nickname?.ifBlank { "Campora 用户" } ?: "登录 / 注册",
+                            fontSize = 20.sp,
+                            lineHeight = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        nameplateSlot?.invoke()
+                    }
+                    if (schoolLabel.isNotBlank()) {
+                        Text(
+                            text = schoolLabel,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            color = muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -231,13 +223,13 @@ internal fun PushDrawerPanel(
                 color = divider
             )
             DrawerActionRow(
-                icon = SettingsGlyphs.info,
+                icon = ColorSettingsGlyphs.help,
                 label = "帮助与反馈",
                 ink = ink,
                 onClick = onOpenHelpFeedback
             )
             DrawerActionRow(
-                icon = Icons.Outlined.Settings,
+                icon = ColorSettingsGlyphs.settings,
                 label = "设置",
                 ink = ink,
                 onClick = onOpenSettings
@@ -265,7 +257,7 @@ private fun DrawerActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
         Text(
             text = label,
             fontSize = 16.sp,

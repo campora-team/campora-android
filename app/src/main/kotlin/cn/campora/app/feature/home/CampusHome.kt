@@ -252,10 +252,10 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                 else -> "连接学校教务"
             }
             val description = when {
-                context.stage == CampusStage.NO_SCHOOL -> "选择你的学校即可开启校园服务，无需登录账户。"
-                context.stage == CampusStage.SCHOOL_SELECTED -> "完成学校统一身份认证后即可使用本校服务。"
+                context.stage == CampusStage.NO_SCHOOL -> "选择学校后即可使用课表与校内服务。"
+                context.stage == CampusStage.SCHOOL_SELECTED -> "完成统一身份认证以同步校内数据。"
                 !context.provider.supportsMobileAcademic -> "当前学校的教务与校园服务正在适配中。"
-                else -> "连接教务后即可同步你的课程、考试与成绩。"
+                else -> "连接教务即可同步课表、考试与成绩。"
             }
             val action = when {
                 context.stage == CampusStage.NO_SCHOOL -> "选择学校"
