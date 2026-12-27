@@ -81,11 +81,6 @@ private fun formatNoticeDate(publishedAtSec: Long): String {
     }
 }
 
-private fun isPriorityNotice(notice: CamporaCloudNotice): Boolean {
-    val level = notice.level.lowercase()
-    return notice.pinned || level == "warn" || level == "error"
-}
-
 /** Home displays ONLY pinned notices; non-pinned notices live in the drawer Notifications page. */
 @Composable internal fun HomeCloudNoticesSection(
     cloudNotices: List<CamporaCloudNotice>,
@@ -93,6 +88,9 @@ private fun isPriorityNotice(notice: CamporaCloudNotice): Boolean {
 ) {
     val pinnedNotices = remember(cloudNotices) { cloudNotices.filter { it.pinned } }
 
+    val (alerts, ordinary) = pinnedNotices.partition { it.level.equals("warn", true) || it.level.equals("error", true) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val visibleNotices = alerts + if (showAll) ordinary else ordinary.take(1)
     AnimatedVisibility(
         visible = pinnedNotices.isNotEmpty(),
         enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) + expandVertically(
@@ -105,14 +103,27 @@ private fun isPriorityNotice(notice: CamporaCloudNotice): Boolean {
         )
     ) {
         Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            pinnedNotices.forEachIndexed { idx, notice ->
-                key(notice.id) {
+            visibleNotices.forEach { notice ->
+                key(notice.id, notice.publishedAtSec, notice.level) {
                     HomeNoticeBanner(
                         notice = notice,
-                        bottomGap = if (idx < pinnedNotices.lastIndex) 12.dp else 0.dp,
+                        bottomGap = 0.dp,
                         inlineActionLabel = null,
                         onInlineAction = null,
                         onDismiss = { onDismissNotice(notice.id) }
+                    )
+                }
+            }
+            if (ordinary.size > 1) {
+                Box(
+                    Modifier.fillMaxWidth().campusClickable(role = Role.Button) { showAll = !showAll }
+                        .heightIn(min = 48.dp).padding(horizontal = 24.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        if (showAll) "收起其他公告" else "另有 ${ordinary.size - 1} 条公告",
+                        style = CampusTypography.caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -131,7 +142,7 @@ private fun isPriorityNotice(notice: CamporaCloudNotice): Boolean {
     val scheme = MaterialTheme.colorScheme
     val muted = scheme.onSurfaceVariant
     val visibleState = remember(notice.id) { MutableTransitionState(true) }
-    var expanded by remember(notice.id) { mutableStateOf(notice.level.lowercase() in setOf("warn", "error")) }
+    var expanded by rememberSaveable(notice.id, notice.publishedAtSec, notice.level) { mutableStateOf(notice.level.lowercase() in setOf("warn", "error")) }
     LaunchedEffect(visibleState.currentState, visibleState.isIdle, notice.pinned) {
         if (!notice.pinned && !visibleState.currentState && visibleState.isIdle) onDismiss()
     }

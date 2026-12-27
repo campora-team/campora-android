@@ -263,48 +263,26 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
         }
         val pendingLogin = context.mobile.busy && context.mobile.savedPassword && context.mobile.autoRefresh
         if (!showDashboard && !pendingLogin && context.mobile.startup == AcademicStartup.DISCONNECTED) item(key = "home-onboarding") {
-            val dark = LocalCampusDark.current
-            val target = when (context.stage) {
-                CampusStage.NO_SCHOOL -> "my/school"
-                CampusStage.SCHOOL_SELECTED -> "my/auth"
-                else -> if (context.provider.supportsMobileAcademic) "my/academic" else "my/school"
+            val (target, title, detail) = when {
+                context.stage == CampusStage.NO_SCHOOL ->
+                    Triple("my/school", "选择学校", "查看学校支持的校园服务")
+                context.stage == CampusStage.SCHOOL_SELECTED ->
+                    Triple("my/auth", "统一身份认证", "使用学校账号登录")
+                !supportsAcademic ->
+                    Triple("my/school", "学校管理", "暂不支持本校教务查询")
+                else ->
+                    Triple("my/academic", "连接教务系统", "同步课表、考试和成绩")
             }
-            val label = when {
-                context.stage == CampusStage.NO_SCHOOL -> "开启校园服务"
-                context.stage == CampusStage.SCHOOL_SELECTED -> "认证校园身份"
-                !context.provider.supportsMobileAcademic -> "校园身份已记录"
-                else -> "连接学校教务"
+            CampusListGroup {
+                CampusListRow(
+                    icon = if (context.stage == CampusStage.NO_SCHOOL) SettingsGlyphs.campus else SettingsGlyphs.shield,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
+                    title = title,
+                    subtitle = detail,
+                    onClick = { go(target) }
+                )
             }
-            val description = when {
-                context.stage == CampusStage.NO_SCHOOL -> "选择学校后即可使用课表与校内服务。"
-                context.stage == CampusStage.SCHOOL_SELECTED -> "完成统一身份认证以同步校内数据。"
-                !context.provider.supportsMobileAcademic -> "当前学校的教务与校园服务正在适配中。"
-                else -> "连接教务即可同步课表、考试与成绩。"
-            }
-            val action = when {
-                context.stage == CampusStage.NO_SCHOOL -> "选择学校"
-                context.stage == CampusStage.SCHOOL_SELECTED -> "去认证"
-                !context.provider.supportsMobileAcademic -> "学校管理"
-                else -> "连接教务"
-            }
-            HomeSurface(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec), onClick = { go(target) }) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        HomeGlyph(if (context.stage != CampusStage.NO_SCHOOL) SettingsGlyphs.shield else SettingsGlyphs.campus)
-                        Text(label, Modifier.weight(1f), style = CampusTypography.coreValue)
-                    }
-                    CampusHintNote(description, fontSize = CampusTypography.secondaryBody.fontSize, lineHeight = CampusTypography.secondaryBody.lineHeight)
-                    Box(
-                        Modifier.fillMaxWidth()
-                            .background(CampusPalette.accent(dark), CampusShapes.pill)
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CampusCenteredButtonText(action, fontSize = CampusTypography.body.fontSize, color = CampusPalette.onAccent(dark))
-                    }
-                }
-            }
+            Spacer(Modifier.height(CampusSpacing.cardGap))
         }
         if (showDashboard) item(key = "home-feature") {
             val itemMod = Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec)
@@ -314,16 +292,20 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                 }
             } else {
                 val title = when {
-                    schedule == null && supportsAcademic -> "连接教务，查看课程"
+                    schedule == null && context.mobile.busy -> "正在同步课表"
+                    schedule == null && context.mobile.connected -> "尚未获取课表"
+                    schedule == null && supportsAcademic -> "连接教务系统"
                     schedule == null -> "暂未获取本校课表"
                     week == null -> "当前日期不在本学期内"
                     courses.isEmpty() -> "今日无课程"
                     else -> "今日课程已结束"
                 }
                 val detail = when {
-                    schedule == null && supportsAcademic -> "完成学校认证并连接教务即可查看课表"
+                    schedule == null && context.mobile.busy -> "查看同步状态"
+                    schedule == null && context.mobile.connected -> "前往教务查询刷新"
+                    schedule == null && supportsAcademic -> "同步本学期课程"
                     schedule == null -> "前往学校管理进行设置"
-                    week == null -> "查看已获取学期的完整课表"
+                    week == null -> "查看学期课表"
                     tomorrow.isNotEmpty() -> "明日第一节课  ${tomorrow.first().start.format(homeTimeFormat)} · ${tomorrow.first().name}"
                     else -> "查看完整课表"
                 }

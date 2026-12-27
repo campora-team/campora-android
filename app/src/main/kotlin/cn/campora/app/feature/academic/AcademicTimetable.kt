@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -113,7 +114,10 @@ internal data class TimetableDayDueBadge(
     val slots = LocalSchoolProvider.current.slots
     if (slots.isEmpty()) return
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val rowHeight = with(density) { maxOf(40.dp, 32.sp.toDp()).roundToPx().toDp() }
+    val rowHeight = with(density) {
+        val size = if (daily) 10.dp + 46.sp.toDp() else maxOf(40.dp, 32.sp.toDp())
+        size.roundToPx().toDp()
+    }
     val height = rowHeight * slots.size
     val headerHeight = 42.dp
     val rail = with(density) { maxOf(34.dp, 28.sp.toDp()) }
@@ -130,7 +134,7 @@ internal data class TimetableDayDueBadge(
                 .background(cardFill)
                 .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, containerShape) else Modifier)
         ) {
-            val colWidth = if (daily) (maxWidth - rail - .5.dp).coerceAtLeast(70.dp) else ((maxWidth - rail - .5.dp) / 5).coerceAtLeast(50.dp)
+            val colWidth = if (daily) (maxWidth - rail - .5.dp).coerceAtLeast(70.dp) else ((maxWidth - rail - .5.dp) / 5).coerceAtLeast(with(density) { maxOf(50.dp, 46.sp.toDp()) })
             Row(Modifier.fillMaxWidth()) {
                 // Left period rail (no heavy boxes, just crisp numbers + horizontal hairlines)
                 Column(Modifier.width(rail)) {
@@ -221,6 +225,21 @@ internal data class TimetableDayDueBadge(
                                     val blockShape = RoundedCornerShape(8.dp)
                                     val span = (block.end - block.start).coerceAtLeast(1)
                                     val compact = !daily && span == 1
+                                    val room = c.text("room").trim()
+                                    val nameHeight = if (daily) 17.sp else if (compact) 10.sp else 11.5.sp
+                                    val roomHeight = if (daily) 14.sp else if (compact) 9.sp else 10.sp
+                                    // Reserve room for the location before letting a long name wrap.
+                                    val available = rowHeight * span - 6.dp
+                                    val locationLines = when {
+                                        room.isBlank() -> 0
+                                        daily || compact -> 1
+                                        else -> 2
+                                    }
+                                    val nameLines = with(density) {
+                                        val reserved = if (locationLines == 0) 0.dp else roomHeight.toDp() * locationLines + 1.dp
+                                        val timeSpace = if (daily) 14.sp.toDp() + 1.dp else 0.dp
+                                        ((available - reserved - timeSpace) / nameHeight.toDp()).toInt().coerceIn(1, 6)
+                                    }
                                     Box(
                                         Modifier.zIndex(1f)
                                             .offset(x = width * block.lane + 1.dp, y = rowHeight * block.start + 1.dp)
@@ -251,21 +270,25 @@ internal data class TimetableDayDueBadge(
                                                 fontSize = if (daily) 14.sp else if (compact) 9.sp else 10.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = ink,
-                                                lineHeight = if (daily) 17.sp else if (compact) 10.sp else 11.5.sp
+                                                lineHeight = nameHeight,
+                                                maxLines = nameLines,
+                                                overflow = TextOverflow.Ellipsis
                                             )
-                                            val room = c.text("room")
                                             if (room.isNotBlank()) {
                                                 Text(
                                                     room,
                                                     fontSize = if (daily) 11.5.sp else if (compact) 8.sp else 8.5.sp,
                                                     color = muted,
-                                                    lineHeight = if (daily) 14.sp else if (compact) 9.sp else 10.sp
+                                                    lineHeight = roomHeight,
+                                                    maxLines = locationLines.coerceAtLeast(1),
+                                                    overflow = if (locationLines == 1) TextOverflow.StartEllipsis else TextOverflow.Ellipsis
                                                 )
                                             }
                                             if (daily) {
                                                 Text(
                                                     c.text("start") + " – " + c.text("end"),
                                                     fontSize = 10.5.sp,
+                                                    lineHeight = 14.sp,
                                                     color = muted,
                                                     maxLines = 1
                                                 )

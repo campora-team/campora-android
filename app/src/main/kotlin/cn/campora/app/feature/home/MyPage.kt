@@ -98,7 +98,7 @@ import cn.campora.app.school.CampusSchools
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            profile?.nickname?.ifBlank { "Campora 用户" } ?: "登录 / 注册账户",
+                            profile?.nickname?.ifBlank { "Campora 用户" } ?: "登录或注册",
                             style = CampusTypography.pageTitle.copy(fontSize = CampusTypography.coreValue.fontSize.times(1.09f), fontWeight = FontWeight.SemiBold),
                             color = scheme.onSurface,
                             maxLines = 2,
@@ -128,8 +128,7 @@ import cn.campora.app.school.CampusSchools
                     icon = SettingsGlyphs.campus,
                     iconTint = scheme.onSurface,
                     title = if (!business.ready) "正在恢复学校信息" else if (selected) school.name else "选择学校",
-                    subtitle = if (selected) campusNameLabel.ifBlank { "未选择常用校区" } else "管理校园身份与教务服务",
-                    large = true,
+                    subtitle = if (business.ready && selected) campusNameLabel.ifBlank { "未选择常用校区" } else null,
                     onClick = { go("my/school") }
                 )
                 if (business.ready && selected) {
@@ -141,12 +140,16 @@ import cn.campora.app.school.CampusSchools
                         title = "统一身份认证",
                         status = when {
                             !verified -> "未认证"
-                            business.schoolSessionLabel == "会话已过期" -> "会话已过期"
+                            business.schoolSessionLabel == "会话已过期" -> "请重新认证"
                             business.schoolSessionLabel == "在线状态待确认" -> "状态待确认"
                             business.schoolSessionLabel == "身份已记录" -> "身份已记录"
                             else -> "已认证"
                         },
-                        statusColor = if (authHealthy) muted else scheme.onSurface,
+                        statusColor = when {
+                            authHealthy -> muted
+                            verified && business.schoolSessionLabel == "会话已过期" -> CampusPalette.danger(dark)
+                            else -> scheme.onSurface
+                        },
                         trailing = CampusRowTrailing.NONE,
                         onClick = { go("my/auth") }
                     )
@@ -156,7 +159,11 @@ import cn.campora.app.school.CampusSchools
                             icon = SettingsGlyphs.academic,
                             iconTint = scheme.onSurface,
                             title = "教务查询",
-                            status = if (academicConnected) "已连接" else "未连接",
+                            status = when {
+                                business.mobile.busy -> "同步中"
+                                academicConnected -> "已连接"
+                                else -> "未连接"
+                            },
                             statusColor = if (academicConnected) muted else scheme.onSurface,
                             trailing = CampusRowTrailing.NONE,
                             onClick = { go("my/academic") }
