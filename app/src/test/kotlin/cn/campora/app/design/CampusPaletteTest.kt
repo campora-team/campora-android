@@ -12,7 +12,7 @@ import org.w3c.dom.Element
 
 class CampusPaletteTest {
     @Test fun lightPaletteRemainsNeutralAndBorderless() {
-        assertEquals(Color(0xFFF2F2F7), CampusPalette.lightBackground)
+        assertEquals(Color(0xFFF6F6F6), CampusPalette.lightBackground)
         assertEquals(Color.White, CampusPalette.lightCard)
         assertEquals(Color.White, CampusPalette.lightPanel)
         assertEquals(Color(0xFFE5E5EA), CampusPalette.lightControl)
@@ -62,7 +62,7 @@ class CampusPaletteTest {
     @Test fun settingsCapsuleUsesSmallAndLargeGeometry() {
         assertEquals(54.dp, SettingsCapsule.smallHeight)
         assertEquals(70.dp, SettingsCapsule.largeHeight)
-        assertEquals(27.dp, SettingsCapsule.corner)
+        assertEquals(18.dp, SettingsCapsule.corner)
         assertEquals(SettingsCapsule.smallHeight, SettingsCapsule.rowHeight(false))
         assertEquals(SettingsCapsule.largeHeight, SettingsCapsule.rowHeight(true))
     }
