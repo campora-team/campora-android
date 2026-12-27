@@ -149,8 +149,6 @@ private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
         else {
             item {
                 val dark = LocalCampusDark.current
-                val cardFill = CampusPalette.card(dark)
-                val cardStroke = CampusPalette.cardBorder(dark)
                 val controlFill = CampusPalette.control(dark)
                 val ink = CampusPalette.ink(dark)
                 val muted = CampusPalette.muted(dark)
@@ -162,8 +160,6 @@ private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
                     // Apple Calendar-style floating capsule week switcher
                     Row(
                         Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(50))
-                            .background(cardFill)
-                            .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, RoundedCornerShape(50)) else Modifier)
                             .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -213,8 +209,6 @@ private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
                     // Compact Today pill
                     Box(
                         Modifier.height(44.dp).clip(RoundedCornerShape(50))
-                            .background(cardFill)
-                            .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, RoundedCornerShape(50)) else Modifier)
                             .campusClickable(role = Role.Button) {
                                 start?.let { AcademicLogic.week(it, now.toLocalDate(), total) }?.let { week = it }
                                 day = now.dayOfWeek.value

@@ -244,6 +244,10 @@ internal data class TimetableDayDueBadge(
                                         ) {
                                             Text(
                                                 c.text("name"),
+                                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall.copy(
+                                                    lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph,
+                                                    letterSpacing = 0.sp
+                                                ),
                                                 fontSize = if (daily) 14.sp else if (compact) 9.sp else 10.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = ink,

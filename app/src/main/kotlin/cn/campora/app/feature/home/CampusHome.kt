@@ -18,7 +18,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -106,27 +105,28 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
             }
         }
         item(key = "home-skeleton-metrics") {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CampusSpacing.cardGap)) {
-                repeat(2) {
-                    HomeSurface(Modifier.weight(1f)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(fill))
-                            Box(Modifier.width(44.dp).height(24.dp).clip(RoundedCornerShape(8.dp)).background(fill))
-                            Box(Modifier.width(64.dp).height(14.dp).clip(RoundedCornerShape(6.dp)).background(fill))
+            HomeSurface {
+                Column {
+                    repeat(2) {
+                        Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Box(Modifier.width(90.dp).height(16.dp).clip(CampusShapes.pill).background(fill))
+                            Box(Modifier.width(60.dp).height(14.dp).clip(CampusShapes.pill).background(fill))
                         }
                     }
                 }
             }
         }
         item(key = "home-skeleton-services") {
-            HomeSurface {
+            Box {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     repeat(4) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(fill))
+                            Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(fill))
                             Box(Modifier.width(38.dp).height(12.dp).clip(RoundedCornerShape(5.dp)).background(fill))
                         }
                     }
@@ -211,6 +211,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     val courses = remember(data, schedule, date) { dashboardLessons(data, schedule, date) }
     val tomorrow = remember(data, schedule, date) { dashboardLessons(data, schedule, date.plusDays(1)) }
     val feature = HomeDashboardLogic.featured(courses, tomorrow, now)
+        ?: tomorrow.minByOrNull { it.start }?.takeIf { now.hour >= 18 && courses.isEmpty() }
     val assignments = if (showAssignments) data.optJSONObject("assignmentSnapshot") else null
     val pending = remember(assignments) {
         assignments?.optJSONArray("items").objects().count { AcademicLogic.assignmentMatches(it.text("status"), "pending") }
@@ -266,7 +267,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
             HomeSurface(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec), onClick = { go(target) }) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        HomeGlyph(if (context.stage != CampusStage.NO_SCHOOL) ColorSettingsGlyphs.shield else ColorSettingsGlyphs.campus)
+                        HomeGlyph(if (context.stage != CampusStage.NO_SCHOOL) SettingsGlyphs.shield else SettingsGlyphs.campus)
                         Text(label, Modifier.weight(1f), style = CampusTypography.coreValue)
                     }
                     CampusHintNote(description, fontSize = CampusTypography.secondaryBody.fontSize, lineHeight = CampusTypography.secondaryBody.lineHeight)
@@ -292,7 +293,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                 val title = when {
                     schedule == null && supportsAcademic -> "连接教务，查看课程"
                     schedule == null -> "暂未获取本校课表"
-                    week == null -> "当前不在已获取学期内"
+                    week == null -> "当前日期不在本学期内"
                     courses.isEmpty() -> "今日无课程"
                     else -> "今日课程已结束"
                 }
@@ -305,7 +306,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                 }
                 HomeSurface(itemMod, onClick = { go(if (schedule != null) "schedule" else if (supportsAcademic) "my/academic" else "my/school") }) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeCardTitle("课程表", ColorSettingsGlyphs.clock)
+                        HomeCardTitle("课程表", SettingsGlyphs.clock)
                         Text(title, style = CampusTypography.coreValue)
                         Text(detail, style = CampusTypography.secondaryBody, color = muted)
                     }
@@ -313,45 +314,35 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
             }
         }
         if ((showDashboard && (showAssignments || showExams)) || (showAssignments && !supportsAcademic)) item(key = "home-counts") {
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec)) {
-                val stacked = maxWidth < 168.dp + with(LocalDensity.current) { CampusTypography.secondaryBody.fontSize.toDp() * 10 }
-                @Composable fun Metrics(modifier: Modifier) {
+            HomeSurface(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec)) {
+                Column {
                     if (showAssignments) HomeMetric(
-                        modifier, stacked, ColorSettingsGlyphs.homework,
-                        if (assignments == null) "—" else pending.toString(),
-                        "待交作业",
+                        SettingsGlyphs.homework, "待交作业",
                         when {
-                            context.assignmentState.busy -> "正在同步..."
-                            assignments?.optBoolean("mobileLive") == true -> "已同步"
-                            assignments != null -> "上次同步"
-                            else -> "前往同步"
-                        },
-                        { go("assignments") }
-                    )
+                            context.assignmentState.busy -> "同步中"
+                            assignments == null -> "前往同步"
+                            assignments.optBoolean("mobileLive") -> "$pending 项"
+                            else -> "上次同步 · $pending 项"
+                        }
+                    ) { go("assignments") }
+                    if (showAssignments && showExams) CampusDivider()
                     if (showExams) HomeMetric(
-                        modifier, stacked, ColorSettingsGlyphs.academic,
-                        if (exams == null || (examItems.isNotEmpty() && undated == examItems.size)) "—" else nextExamsCount.toString(),
-                        "近期考试",
+                        SettingsGlyphs.academic, "近期考试",
                         when {
-                            context.mobile.busy -> "正在同步..."
+                            context.mobile.busy -> "同步中"
                             exams == null -> "尚未获取"
-                            undated > 0 -> "含 $undated 场无数据"
-                            else -> "未来 14 天"
-                        },
-                        { go("exams") }
-                    )
-                }
-                if (stacked) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Metrics(Modifier.fillMaxWidth())
-                } else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CampusSpacing.cardGap)) {
-                    Metrics(Modifier.weight(1f).fillMaxHeight())
+                            undated > 0 && nextExamsCount == 0 -> "$undated 场时间待确认"
+                            undated > 0 -> "14 天内 $nextExamsCount 场 · 另 $undated 场时间待确认"
+                            else -> "14 天内 $nextExamsCount 场"
+                        }
+                    ) { go("exams") }
                 }
             }
         }
         if (hasShortcuts) item(key = "home-services") {
             Column(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                HomeSection("校园服务", "全部") { go("services/detail") }
-                HomeSurface {
+                HomeSection("常用服务", "全部") { go("services/detail") }
+                Box {
                     val availableShortcuts: List<cn.campora.app.navigation.BusinessDestination> = remember(context.provider, homeShortcuts) {
                         val allEntries = cn.campora.app.navigation.BusinessNavigation.entries
                             .filter { context.provider.capabilities.containsKey(it.route) }
