@@ -48,4 +48,10 @@ internal object ColorSettingsGlyphs {
     val terms: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_terms)
     val settings: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_settings)
     val notifications: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_notifications)
+    val inbox: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_inbox)
+    val scan: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_scan)
+    val download: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_download)
+    val report: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_report)
+    val help: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_help)
+    val code: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_code)
 }

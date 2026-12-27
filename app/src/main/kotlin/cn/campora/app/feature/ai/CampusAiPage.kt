@@ -186,7 +186,7 @@ internal fun CampusAiPage(
                         )
                         if (!ready) {
                             Text(
-                                text = "使用你自己的 OpenAI 兼容 API（BYOK），密钥仅加密保存在本机。",
+                                text = "配置你的 API 密钥即可使用，密钥仅加密保存在本机。",
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp,
                                 color = muted,
@@ -301,7 +301,8 @@ internal fun CampusAiPage(
                                 ) {
                                     AiSparkleIcon(
                                         color = if (msg.isStreaming) accent else muted,
-                                        modifier = Modifier.size(14.dp)
+                                        modifier = Modifier.size(16.dp),
+                                        thinking = msg.isStreaming
                                     )
                                     Text(
                                         text = if (msg.isStreaming && msg.content.isBlank()) "正在思考…" else config.model.ifBlank { "Campora AI" },

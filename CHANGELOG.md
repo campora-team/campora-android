@@ -1,3 +1,18 @@
+# 1.3.86 / 180（侧栏与右上角菜单彩绘图标、拉丝金属铭牌、糯米团子微表情与首页去 AI 味精修）
+
+- **侧栏与右上角卡片彩绘图标**：
+  - 新增 6 枚风格 A `<glyph>` 资源（`res/ui/xml/ui_ic_color_{inbox,scan,download,report,help,code}.xml`），并在 `SettingsGlyphs.kt` 注册到 `ColorSettingsGlyphs`；`GlassNavigation.kt` 的 `FloatingMenuRow` 支持 `coloredIcon`。
+  - `CampusFixedHeader.kt`（首页 `+` 卡片、设置页 `i` 卡片、认证说明卡）与 `PushDrawerPanel.kt`（侧栏全部 5 个入口）全面接入彩绘图标；下载记录「清空记录」保留危险红单色垃圾桶图标。
+- **铭牌改为纯方案二（拉丝金属小方牌）**：
+  - `CosmeticUi.kt` 将 `NameplateChip` 重写为 `6.dp` 圆角拉丝金属小方牌（3 段斜向金属渐变、单色自动提亮中间高光、顶部白边 / 底部暗边刻线、左右对称微铆钉、纯白粗体字），移除 `NameplateBannerSurface`。
+  - `MyPage.kt`、`PushDrawerPanel.kt`、`CampusApp.kt` 与 `CampusEditProfilePage.kt` 恢复干净无框/标准白卡人物头部排版。
+- **糯米团子微表情**：
+  - `CampusDesignTheme.kt`（及 `BottomNavigation.kt`、`CampusAiPage.kt` 触发接入）新增 5 组克制动态微表情：点击开心弯弯眼 `^ ^`、随机俏皮眨单眼、拖动好奇大小眼、发呆 12 秒困倦半眯、AI 流式思考仰望扫视。
+- **轻量「去 AI 味」**：
+  - 精简 `CampusHubPages.kt`、`CampusHome.kt` 与 `CampusAiPage.kt` 中括号免责补充与说明书式长句。
+  - `HomeCards.kt` 拉开首页视觉主次层次：加大课程主卡内边距（`20.dp`）、加粗左侧色条（`4.dp`）、放大课程名（`22.sp Bold`），并放大待交作业/近期考试数字（`28.sp Bold`）。
+- 同步更新 `AppIconTest.kt`（`54` 枚资源数校验）；本地 `:app:testDebugUnitTest` 与 `:app:compileDebugKotlin` 通过（Lint/Release 将由 Ubuntu CI 完整校验）；真机验证 — 未验证。
+
 # 1.3.85 / 179（悬浮展开式经典标签栏、具象多色矢量图标、糯米团子升级与全景珐琅铭牌）
 
 - **悬浮展开式经典标签栏与 AI 位置切换互通**：

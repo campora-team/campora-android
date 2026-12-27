@@ -390,59 +390,54 @@ internal fun NameplatePickerPage(
     val displayedPlate = previewLockedPlate ?: cosmetics.activeNameplate
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        // Live preview card combining panoramic ambient banner + Enamel Crest chip
-        NameplateBannerSurface(
-            nameplate = displayedPlate,
-            dark = dark,
-            shape = RoundedCornerShape(20.dp),
-            fallbackBackground = panel,
-            modifier = Modifier.fillMaxWidth()
+        // Live preview card
+        Row(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(panel)
+                .border(if (dark) 0.5.dp else 0.dp, outline, RoundedCornerShape(20.dp))
+                .padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                AvatarWithRing(
-                    size = 52.dp,
-                    ring = cosmetics.activeRing,
-                    dark = dark,
-                    avatarModel = avatarModel,
-                    contentDescription = "头像预览",
-                    muted = muted,
-                    placeholderIconSize = 24.dp,
-                    strokeWidth = 2.2.dp,
-                    ringGap = 2.dp
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = profile.nickname.ifBlank { "Campora 用户" },
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        NameplateChip(displayedPlate, dark = dark)
-                    }
+            AvatarWithRing(
+                size = 52.dp,
+                ring = cosmetics.activeRing,
+                dark = dark,
+                avatarModel = avatarModel,
+                contentDescription = "头像预览",
+                muted = muted,
+                placeholderIconSize = 24.dp,
+                strokeWidth = 2.2.dp,
+                ringGap = 2.dp
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
-                        text = if (previewLockedPlate != null) {
-                            "${previewLockedPlate.name} · 未解锁（仅预览）"
-                        } else {
-                            cosmetics.activeNameplate?.name ?: "当前未佩戴铭牌"
-                        },
-                        fontSize = 13.sp,
-                        color = muted,
+                        text = profile.nickname.ifBlank { "Campora 用户" },
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    NameplateChip(displayedPlate, dark = dark)
                 }
+                Text(
+                    text = if (previewLockedPlate != null) {
+                        "${previewLockedPlate.name} · 未解锁（仅预览）"
+                    } else {
+                        cosmetics.activeNameplate?.name ?: "当前未佩戴铭牌"
+                    },
+                    fontSize = 13.sp,
+                    color = muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
 

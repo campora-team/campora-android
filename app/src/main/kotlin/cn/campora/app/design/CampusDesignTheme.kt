@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.math.hypot
 import kotlin.random.Random
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -154,11 +155,14 @@ internal class GlassBarScrollReducer(
     }
 }
 
-/** Mochi Sprite mascot icon for the AI assistant entry button, with optional live eye-gaze tracking and blinking. */
+/** Mochi Sprite mascot icon for the AI assistant entry button, with live eye-gaze tracking and expressive micro-animations. */
 @Composable internal fun AiSparkleIcon(
     color: Color,
     modifier: Modifier = Modifier.size(24.dp),
-    gazeEnabled: Boolean = false
+    gazeEnabled: Boolean = false,
+    thinking: Boolean = false,
+    happyTrigger: Int = 0,
+    happy: Boolean = false
 ) {
     val bodyPath = remember {
         Path().apply {
@@ -174,10 +178,32 @@ internal class GlassBarScrollReducer(
     var iconCenterRoot by remember { mutableStateOf<Offset?>(null) }
     val eyeDx = remember { Animatable(0f) }
     val eyeDy = remember { Animatable(0f) }
-    val blinkScaleY = remember { Animatable(1f) }
+    val leftBlinkScaleY = remember { Animatable(1f) }
+    val rightBlinkScaleY = remember { Animatable(1f) }
+    val sleepyScaleY = remember { Animatable(1f) }
+    var isHappyBurst by remember { mutableStateOf(false) }
+
+    LaunchedEffect(happyTrigger) {
+        if (happyTrigger > 0) {
+            isHappyBurst = true
+            delay(650L)
+            isHappyBurst = false
+        }
+    }
+
+    LaunchedEffect(thinking) {
+        if (thinking) {
+            eyeDy.animateTo(-1.6f, tween(220))
+            while (true) {
+                eyeDx.animateTo(1.4f, tween(520))
+                eyeDx.animateTo(-1.4f, tween(520))
+            }
+        }
+    }
 
     if (gazeEnabled) {
-        LaunchedEffect(gazeState) {
+        LaunchedEffect(gazeState, thinking) {
+            if (thinking) return@LaunchedEffect
             val gazeSpec = spring<Float>(dampingRatio = 0.76f, stiffness = 1800f)
             val returnSpec = spring<Float>(dampingRatio = 0.78f, stiffness = 420f)
             snapshotFlow {
@@ -190,6 +216,9 @@ internal class GlassBarScrollReducer(
                 val target = state[0] as Offset?
                 val pointerActive = state[1] as Boolean
                 val center = state[2] as Offset?
+                if (pointerActive) {
+                    launch { sleepyScaleY.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 700f)) }
+                }
                 if (target != null && center != null) {
                     val offset = AiPetGazeMath.computeEyeOffset(
                         targetRootX = target.x,
@@ -203,21 +232,57 @@ internal class GlassBarScrollReducer(
                         delay(AiPetGazeMath.IDLE_RETURN_MS)
                         launch { eyeDx.animateTo(0f, returnSpec) }
                         launch { eyeDy.animateTo(0f, returnSpec) }
+                        delay(10_800L)
+                        launch { sleepyScaleY.animateTo(0.34f, tween(durationMillis = 520)) }
                     }
                 } else {
                     launch { eyeDx.animateTo(0f, returnSpec) }
                     launch { eyeDy.animateTo(0f, returnSpec) }
+                    delay(12_000L)
+                    launch { sleepyScaleY.animateTo(0.34f, tween(durationMillis = 520)) }
                 }
             }
         }
         LaunchedEffect(Unit) {
             while (true) {
                 delay(Random.nextLong(3400L, 5400L))
-                blinkScaleY.animateTo(0.12f, tween(durationMillis = 75))
-                blinkScaleY.animateTo(1f, tween(durationMillis = 115))
+                val isWink = Random.nextInt(4) == 0
+                if (isWink) {
+                    rightBlinkScaleY.animateTo(0.12f, tween(durationMillis = 80))
+                    delay(90L)
+                    rightBlinkScaleY.animateTo(1f, tween(durationMillis = 120))
+                } else {
+                    launch {
+                        leftBlinkScaleY.animateTo(0.12f, tween(durationMillis = 75))
+                        leftBlinkScaleY.animateTo(1f, tween(durationMillis = 115))
+                    }
+                    rightBlinkScaleY.animateTo(0.12f, tween(durationMillis = 75))
+                    rightBlinkScaleY.animateTo(1f, tween(durationMillis = 115))
+                }
             }
         }
     }
+
+    val isCurious = gazeEnabled && !thinking && gazeState?.isPointerActive == true &&
+        hypot(eyeDx.value, eyeDy.value) > 1.2f
+    val leftCuriousScale by animateFloatAsState(
+        targetValue = when {
+            isCurious && eyeDx.value < 0f -> 1.14f
+            isCurious && eyeDx.value > 0f -> 0.90f
+            else -> 1f
+        },
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+        label = "mochiLeftCurious"
+    )
+    val rightCuriousScale by animateFloatAsState(
+        targetValue = when {
+            isCurious && eyeDx.value > 0f -> 1.14f
+            isCurious && eyeDx.value < 0f -> 0.90f
+            else -> 1f
+        },
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+        label = "mochiRightCurious"
+    )
 
     val canvasModifier = if (gazeEnabled) {
         modifier.onGloballyPositioned { iconCenterRoot = it.boundsInRoot().center }
@@ -225,29 +290,50 @@ internal class GlassBarScrollReducer(
         modifier
     }
 
+    val showHappy = happy || isHappyBurst
     val eyeColor = Color(0xFFFAF8F2) // Warm ceramic white against #1C1C1E body
     Canvas(canvasModifier) {
         scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) {
             drawPath(path = bodyPath, color = color)
-            val dx = if (gazeEnabled) eyeDx.value else 0f
-            val dy = if (gazeEnabled) eyeDy.value else 0f
-            val blink = if (gazeEnabled) blinkScaleY.value else 1f
-            val eyeW = 2.45f
-            val eyeH = (3.9f * blink).coerceAtLeast(0.45f)
-            val eyeY = 12.5f + dy - eyeH / 2f
-            val radius = CornerRadius(1.225f, (eyeH / 2f).coerceAtMost(1.225f))
-            drawRoundRect(
-                color = eyeColor,
-                topLeft = Offset(8.7f + dx - eyeW / 2f, eyeY),
-                size = Size(eyeW, eyeH),
-                cornerRadius = radius
-            )
-            drawRoundRect(
-                color = eyeColor,
-                topLeft = Offset(15.3f + dx - eyeW / 2f, eyeY),
-                size = Size(eyeW, eyeH),
-                cornerRadius = radius
-            )
+            val dx = if (gazeEnabled || thinking) eyeDx.value else 0f
+            val dy = if (gazeEnabled || thinking) eyeDy.value else 0f
+            if (showHappy) {
+                val smileStroke = Stroke(width = 2.0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val leftArc = Path().apply {
+                    moveTo(6.7f + dx * 0.45f, 13.4f + dy * 0.45f)
+                    quadraticTo(8.7f + dx * 0.45f, 10.6f + dy * 0.45f, 10.7f + dx * 0.45f, 13.4f + dy * 0.45f)
+                }
+                val rightArc = Path().apply {
+                    moveTo(13.3f + dx * 0.45f, 13.4f + dy * 0.45f)
+                    quadraticTo(15.3f + dx * 0.45f, 10.6f + dy * 0.45f, 17.3f + dx * 0.45f, 13.4f + dy * 0.45f)
+                }
+                drawPath(leftArc, color = eyeColor, style = smileStroke)
+                drawPath(rightArc, color = eyeColor, style = smileStroke)
+            } else {
+                val sleepy = if (gazeEnabled && !thinking) sleepyScaleY.value else 1f
+                val lBlink = if (gazeEnabled) leftBlinkScaleY.value else 1f
+                val rBlink = if (gazeEnabled) rightBlinkScaleY.value else 1f
+
+                val lW = 2.45f * leftCuriousScale
+                val lH = (3.9f * lBlink * sleepy * leftCuriousScale).coerceAtLeast(0.45f)
+                val lY = 12.5f + dy - lH / 2f
+                drawRoundRect(
+                    color = eyeColor,
+                    topLeft = Offset(8.7f + dx - lW / 2f, lY),
+                    size = Size(lW, lH),
+                    cornerRadius = CornerRadius(lW / 2f, (lH / 2f).coerceAtMost(lW / 2f))
+                )
+
+                val rW = 2.45f * rightCuriousScale
+                val rH = (3.9f * rBlink * sleepy * rightCuriousScale).coerceAtLeast(0.45f)
+                val rY = 12.5f + dy - rH / 2f
+                drawRoundRect(
+                    color = eyeColor,
+                    topLeft = Offset(15.3f + dx - rW / 2f, rY),
+                    size = Size(rW, rH),
+                    cornerRadius = CornerRadius(rW / 2f, (rH / 2f).coerceAtMost(rW / 2f))
+                )
+            }
         }
     }
 }
@@ -352,14 +438,20 @@ internal class GlassBarScrollReducer(
                 backdrop = LocalGlassBackdrop.current,
                 modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth()
             ) {
+                var happyTrigger by remember { mutableIntStateOf(0) }
                 val aiBtn: @Composable () -> Unit = {
                     GlasmioIconButton(
-                        onClick = { feedback(); onOpenAi() },
+                        onClick = { feedback(); happyTrigger += 1; onOpenAi() },
                         size = barStyle.surfaceHeight,
                         nativeNavigationFlex = true,
                         modifier = Modifier.semantics { contentDescription = "AI 助手" }
                     ) {
-                        AiSparkleIcon(color = navigationColors.content, modifier = Modifier.size(38.dp), gazeEnabled = true)
+                        AiSparkleIcon(
+                            color = navigationColors.content,
+                            modifier = Modifier.size(38.dp),
+                            gazeEnabled = true,
+                            happyTrigger = happyTrigger
+                        )
                     }
                 }
                 if (aiButtonSide == "left") {
