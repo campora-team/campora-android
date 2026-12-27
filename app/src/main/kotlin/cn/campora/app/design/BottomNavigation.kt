@@ -1,25 +1,40 @@
 package cn.campora.app.design
 
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -28,8 +43,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.sp
 
 internal data class BottomDestination(val route:String,val label:String)
 internal val destinations = listOf(
@@ -38,6 +54,27 @@ internal val destinations = listOf(
     BottomDestination("services","功能"),
     BottomDestination("my","我的")
 )
+
+private val ClassicBarHeight = 60.dp
+private val ClassicActivePillColor = Color(0xFFF2F2F7)
+private val ClassicActiveInk = Color(0xFF1C1C1E)
+private val ClassicInactiveInk = Color(0xFF86868B)
+
+@Composable
+private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
+    this.campusShadow(CampusElevation.Floating, corner = ClassicBarHeight / 2, strength = 1.05f)
+        .clip(shape)
+        .background(Color.White)
+        .border(
+            width = 0.6.dp,
+            brush = Brush.verticalGradient(
+                listOf(
+                    Color.Black.copy(alpha = 0.045f),
+                    Color.Black.copy(alpha = 0.085f)
+                )
+            ),
+            shape = shape
+        )
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun CampusBottomNav(
@@ -54,59 +91,189 @@ internal val destinations = listOf(
         CampusGlasmioBottomBar(route,aiButtonSide,onGlassBounds,onOpenAi,compact,onExpand,onSelect)
         return
     }
-    val selected=route
-    val bg=MaterialTheme.colorScheme.background
-    val selectedColor=CampusPalette.selected(bg)
-    val dark = false
-    Column(Modifier.fillMaxWidth()) {
-        // Only the transition above the bar is translucent. The bar and system
-        // navigation area keep the original solid background.
-        Box(Modifier.fillMaxWidth().height(36.dp)
-            .background(Brush.verticalGradient(0f to bg.copy(alpha=0f),0.18f to bg.copy(alpha=0.07f),0.36f to bg.copy(alpha=0.24f),0.55f to bg.copy(alpha=0.56f),0.75f to bg.copy(alpha=0.86f),1f to bg)))
-        Row(
-        Modifier.fillMaxWidth()
-            .background(bg)
-            .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
-            .height(MainChromeMetrics.classicTabSlotDp.dp)
-            .padding(horizontal=18.dp)
-            .selectableGroup(),
-        verticalAlignment=Alignment.CenterVertically
-    ) {
-        destinations.forEachIndexed { index, item ->
-            if(index==2) {
-                // Highlighted solid circular AI assistant button centered between Daily and Services.
-                val aiFill=CampusPalette.accent(dark)
-                val aiInk=CampusPalette.onAccent(dark)
+    val selected = route
+    val bg = MaterialTheme.colorScheme.background
+    val feedback = rememberCampusTapFeedback()
+    Box(Modifier.fillMaxWidth()) {
+        // Soft atmospheric fade beneath the floating ceramic pills without a hard opaque shelf.
+        Box(
+            Modifier.matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.55f to bg.copy(alpha = 0.58f),
+                        1f to bg.copy(alpha = 0.90f)
+                    )
+                )
+        )
+        Box(
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.navigationBarsIgnoringVisibility.union(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                    )
+                )
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Row(
+                Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val aiButton: @Composable () -> Unit = {
+                    val aiInteraction = rememberCampusPressSource()
+                    val aiPressed by aiInteraction.collectIsPressedAsState()
+                    val aiScale by animateFloatAsState(
+                        targetValue = if (aiPressed) 0.91f else 1f,
+                        animationSpec = spring(dampingRatio = 0.68f, stiffness = 560f),
+                        label = "classicAiScale"
+                    )
+                    val pressOverlay = if (aiPressed) Color.Black.copy(alpha = 0.035f) else Color.Transparent
+                    Box(
+                        Modifier.size(ClassicBarHeight)
+                            .graphicsLayer {
+                                scaleX = aiScale
+                                scaleY = aiScale
+                            }
+                            .classicCeramicSurface(CircleShape)
+                            .background(pressOverlay)
+                            .clickable(
+                                interactionSource = aiInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = {
+                                    feedback()
+                                    onOpenAi()
+                                }
+                            )
+                            .semantics { contentDescription = "AI 助手" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AiSparkleIcon(
+                            color = ClassicActiveInk,
+                            modifier = Modifier.size(38.dp),
+                            gazeEnabled = true
+                        )
+                    }
+                }
+                if (aiButtonSide == "left") {
+                    aiButton()
+                }
+                val pillShape = RoundedCornerShape(50)
                 Box(
-                    Modifier.padding(horizontal=6.dp).size(44.dp)
-                        .clip(CircleShape)
-                        .background(aiFill)
-                        .campusClickable(role=Role.Button,onClick=onOpenAi)
-                        .semantics { contentDescription="AI 助手" },
-                    contentAlignment=Alignment.Center
+                    Modifier.weight(1f)
+                        .height(ClassicBarHeight)
+                        .classicCeramicSurface(pillShape)
                 ) {
-                    AiSparkleIcon(color=aiInk,modifier=Modifier.size(26.dp),gazeEnabled=true)
+                    Row(
+                        Modifier.fillMaxSize()
+                            .padding(6.dp)
+                            .selectableGroup(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        destinations.forEach { item ->
+                            val active = selected == item.route
+                            val tabWeight by animateFloatAsState(
+                                targetValue = if (active) 1.72f else 1f,
+                                animationSpec = spring(dampingRatio = 0.78f, stiffness = 460f),
+                                label = "classicTabWeight_${item.route}"
+                            )
+                            val interaction = rememberCampusPressSource()
+                            val pressed by interaction.collectIsPressedAsState()
+                            val pressScale by animateFloatAsState(
+                                targetValue = if (pressed) 0.94f else 1f,
+                                animationSpec = spring(dampingRatio = 0.72f, stiffness = 550f),
+                                label = "classicTabPress_${item.route}"
+                            )
+                            val pillColor by animateColorAsState(
+                                targetValue = if (active) ClassicActivePillColor else Color.Transparent,
+                                animationSpec = tween(180),
+                                label = "classicTabPill_${item.route}"
+                            )
+                            val pillBorderColor by animateColorAsState(
+                                targetValue = if (active) Color.Black.copy(alpha = 0.045f) else Color.Transparent,
+                                animationSpec = tween(180),
+                                label = "classicTabBorder_${item.route}"
+                            )
+                            val iconTint by animateColorAsState(
+                                targetValue = if (active) ClassicActiveInk else ClassicInactiveInk,
+                                animationSpec = tween(180),
+                                label = "classicTabInk_${item.route}"
+                            )
+                            Box(
+                                Modifier.weight(tabWeight)
+                                    .fillMaxHeight()
+                                    .selectable(
+                                        selected = active,
+                                        role = Role.Tab,
+                                        interactionSource = interaction,
+                                        indication = null,
+                                        onClick = {
+                                            feedback()
+                                            onSelect(item.route)
+                                        }
+                                    )
+                                    .semantics { contentDescription = item.label },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    Modifier.fillMaxSize()
+                                        .graphicsLayer {
+                                            scaleX = pressScale
+                                            scaleY = pressScale
+                                        }
+                                        .clip(pillShape)
+                                        .background(pillColor)
+                                        .border(0.5.dp, pillBorderColor, pillShape)
+                                        .padding(horizontal = 10.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    BottomGlyph(
+                                        route = item.route,
+                                        selected = active,
+                                        color = iconTint,
+                                        cutout = ClassicActivePillColor,
+                                        modifier = Modifier.size(22.dp),
+                                        trueCutout = true
+                                    )
+                                    AnimatedVisibility(
+                                        visible = active,
+                                        enter = fadeIn(tween(170, delayMillis = 35)) +
+                                            expandHorizontally(
+                                                spring(dampingRatio = 0.80f, stiffness = 480f),
+                                                expandFrom = Alignment.Start
+                                            ),
+                                        exit = fadeOut(tween(100)) +
+                                            shrinkHorizontally(
+                                                spring(dampingRatio = 0.86f, stiffness = 520f),
+                                                shrinkTowards = Alignment.Start
+                                            )
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Spacer(Modifier.width(5.dp))
+                                            Text(
+                                                text = item.label,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                letterSpacing = (-0.1).sp,
+                                                color = ClassicActiveInk,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (aiButtonSide != "left") {
+                    aiButton()
                 }
             }
-            val active = selected==item.route
-            val interaction=rememberCampusPressSource()
-            // Highlight pill reaches full brightness on the exact same frame as the icon color/fill switch.
-            val pill=if(active) selectedColor else Color.Transparent
-            // The 62dp full-width slot owns the touch target; the 48dp pill is visual only.
-            Box(Modifier.weight(1f).fillMaxHeight()
-                .selectable(selected=active,role=Role.Tab,interactionSource=interaction,indication=null,onClick={onSelect(item.route)})
-                .semantics { contentDescription=item.label },contentAlignment=Alignment.Center) {
-                Box(
-                    Modifier.widthIn(max=74.dp).fillMaxWidth(.95f).height(48.dp)
-                        .clip(RoundedCornerShape(50)).background(pill),
-                    contentAlignment=Alignment.Center
-                ) {
-                    BottomGlyph(item.route,active,
-                        CampusPalette.tabInk(dark,active,false,MaterialTheme.colorScheme.onSurface),
-                        cutout=selectedColor)
-                }
-            }
-        }
         }
     }
 }

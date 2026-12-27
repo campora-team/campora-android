@@ -15,9 +15,9 @@ import kotlin.math.hypot
  * expressed in the icon's 24x24 virtual viewport coordinate system.
  */
 internal object AiPetGazeMath {
-    const val MAX_EYE_DX: Float = 2.0f
-    const val MAX_EYE_DY: Float = 1.9f
-    const val REACH_PX: Float = 240f
+    const val MAX_EYE_DX: Float = 3.2f
+    const val MAX_EYE_DY: Float = 2.8f
+    const val REACH_PX: Float = 140f
     const val IDLE_RETURN_MS: Long = 1200L
 
     fun computeEyeOffset(

@@ -52,7 +52,6 @@ internal fun AppearanceSettings(
     panel: Color, outline: Color, ink: Color, muted: Color
 ) {
     var applyingTheme by remember { mutableStateOf(false) }
-    val isGlass = design == CampusDesignTheme.LIQUID_GLASS
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         // Capsule 1: Tab bar style
         AccountCard(panel, outline) {
@@ -66,8 +65,7 @@ internal fun AppearanceSettings(
                     }
                 })
         }
-        // Capsule 2: Liquid Glass AI button side (strictly fixed small capsule height)
-        val disabledInk = muted.copy(alpha = 0.55f)
+        // Capsule 2: Independent floating AI button side (Classic & Liquid Glass)
         AccountCard(panel, outline) {
             Row(
                 Modifier.fillMaxWidth().height(SettingsCapsule.smallHeight)
@@ -78,23 +76,15 @@ internal fun AppearanceSettings(
                     "AI 助手位置",
                     Modifier.weight(1f),
                     fontSize = 16.sp,
-                    color = if (isGlass) ink else disabledInk
+                    color = ink
                 )
-                if (isGlass) {
-                    CampusSegmentedControl(
-                        options = listOf("left" to "左侧", "right" to "右侧"),
-                        selectedOption = aiButtonSide,
-                        modifier = Modifier.width(116.dp),
-                        height = 34.dp,
-                        onSelect = { vm.setAiButtonSide(it) }
-                    )
-                } else {
-                    Text(
-                        "仅在标签栏为 Liquid Glass 时可用",
-                        fontSize = 12.sp,
-                        color = disabledInk
-                    )
-                }
+                CampusSegmentedControl(
+                    options = listOf("left" to "左侧", "right" to "右侧"),
+                    selectedOption = aiButtonSide,
+                    modifier = Modifier.width(116.dp),
+                    height = 34.dp,
+                    onSelect = { vm.setAiButtonSide(it) }
+                )
             }
         }
     }

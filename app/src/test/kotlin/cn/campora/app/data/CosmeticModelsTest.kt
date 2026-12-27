@@ -67,4 +67,23 @@ class CosmeticModelsTest {
         assertTrue(state.lockedRings.isEmpty())
         assertTrue(state.lockedNameplates.isEmpty())
     }
+
+    @Test fun parseAndResolveNameplateMotifs() {
+        assertEquals(NameplateMotif.ORBIT, NameplateMotif.fromWire("orbit"))
+        assertEquals(NameplateMotif.WAVE, NameplateMotif.fromWire("WAVE"))
+        assertNull(NameplateMotif.fromWire("unknown"))
+
+        val raw = """
+            {
+              "nameplates": [
+                {"id": "custom_1", "name": "定制", "label": "定制", "lightFg": "#0E4F43", "bannerMotif": "constellation"},
+                {"id": "founder_pine", "name": "创始成员", "label": "创始成员", "lightFg": "#0E4F43"}
+              ]
+            }
+        """.trimIndent()
+        val state = CosmeticsCodec.parse(raw)
+        assertEquals(NameplateMotif.CONSTELLATION, state.nameplates[0].resolvedMotif())
+        assertNull(state.nameplates[1].bannerMotif)
+        assertEquals(NameplateMotif.MOUNTAIN, state.nameplates[1].resolvedMotif())
+    }
 }

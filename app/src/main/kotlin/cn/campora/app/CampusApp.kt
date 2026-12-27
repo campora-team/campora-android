@@ -663,6 +663,7 @@ import cn.campora.app.school.*
                     onOpenHelpFeedback = { settleDrawer(false) { returnToDrawerOnExit = true; goLatest("settings/about") } },
                     onOpenSettings = { settleDrawer(false) { returnToDrawerOnExit = true; goLatest("settings") } },
                     activeRing = scopedCosmetics.activeRing,
+                    activeNameplate = scopedCosmetics.activeNameplate,
                     nameplateSlot = scopedCosmetics.activeNameplate?.let { plate ->
                         { cn.campora.app.feature.account.NameplateChip(plate, dark = drawerDark) }
                     },
@@ -705,9 +706,6 @@ import cn.campora.app.school.*
                     val topGuard=statusTop+MainChromeMetrics.topSolidExtraDp.dp
                     val navBottom=WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
                     val bottomShowing=motion.from.bottom || motion.to.bottom
-                    val classicRoot=bottomShowing && !glassMode
-                    val bottomBlur=navBottom+MainChromeMetrics.classicBottomBlurDp.dp
-                    val bottomGuard=navBottom+MainChromeMetrics.classicBottomSolidDp.dp
                     CampusPageLayers(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),glassNavigation=glassMode,sampled={
                 // Lazy-mount main tabs on first visit; newly mounted non-home tabs play a light 200ms fade + 10dp slide-up.
                 val mountedTabs = remember { mutableStateListOf(activeTab) }
@@ -744,8 +742,7 @@ import cn.campora.app.school.*
                                     val topSpace=maxOf(statusTop+headerHeight,MainChromeMetrics.topBlurDp.dp)
                                     Box(Modifier.fillMaxSize()) {
                                         Box(Modifier.fillMaxSize()
-                                            .spatialBlur(1f,top=true,bottomEnabled=root && !glassMode,
-                                            bottomHeight=bottomBlur,bottomSolid=bottomGuard,topHeight=topSpace)
+                                            .spatialBlur(1f,top=true,bottomEnabled=false,topHeight=topSpace)
                                             .background(MaterialTheme.colorScheme.background)) {
                                             CompositionLocalProvider(LocalPageTop provides topSpace,
                                                 LocalPageBottom provides (navBottom+if(root) 98.dp else 16.dp)) { body() }
@@ -884,8 +881,6 @@ import cn.campora.app.school.*
                     }
                 }
                     },overlay={
-                    if(classicRoot && !motion.busy) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        .imePadding().height(bottomGuard).blockChromeTouches())
                     if(bottomShowing) {
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer {
                             val fadeDriver=maxOf(authOverlayAnim.value,downloadsAnim.value,onboardingFormExitProgress)

@@ -266,7 +266,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
             HomeSurface(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec), onClick = { go(target) }) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        HomeGlyph(if (context.stage != CampusStage.NO_SCHOOL) SettingsGlyphs.shield else SettingsGlyphs.campus)
+                        HomeGlyph(if (context.stage != CampusStage.NO_SCHOOL) ColorSettingsGlyphs.shield else ColorSettingsGlyphs.campus)
                         Text(label, Modifier.weight(1f), style = CampusTypography.coreValue)
                     }
                     CampusHintNote(description, fontSize = CampusTypography.secondaryBody.fontSize, lineHeight = CampusTypography.secondaryBody.lineHeight)
@@ -305,7 +305,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                 }
                 HomeSurface(itemMod, onClick = { go(if (schedule != null) "schedule" else if (supportsAcademic) "my/academic" else "my/school") }) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeCardTitle("课程表", SettingsGlyphs.clock)
+                        HomeCardTitle("课程表", ColorSettingsGlyphs.clock)
                         Text(title, style = CampusTypography.coreValue)
                         Text(detail, style = CampusTypography.secondaryBody, color = muted)
                     }
@@ -317,7 +317,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                 val stacked = maxWidth < 168.dp + with(LocalDensity.current) { CampusTypography.secondaryBody.fontSize.toDp() * 10 }
                 @Composable fun Metrics(modifier: Modifier) {
                     if (showAssignments) HomeMetric(
-                        modifier, stacked, SettingsGlyphs.homework,
+                        modifier, stacked, ColorSettingsGlyphs.homework,
                         if (assignments == null) "—" else pending.toString(),
                         "待交作业",
                         when {
@@ -329,7 +329,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                         { go("assignments") }
                     )
                     if (showExams) HomeMetric(
-                        modifier, stacked, SettingsGlyphs.academic,
+                        modifier, stacked, ColorSettingsGlyphs.academic,
                         if (exams == null || (examItems.isNotEmpty() && undated == examItems.size)) "—" else nextExamsCount.toString(),
                         "近期考试",
                         when {

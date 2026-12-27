@@ -28,3 +28,24 @@ internal object SettingsGlyphs {
     val terms: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_settings_terms)
     val code: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_settings_code)
 }
+
+internal object ColorSettingsGlyphs {
+    val account: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_account)
+    val identity: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_identity)
+    val appearance: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_appearance)
+    val ai: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_ai)
+    val campus: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_campus)
+    val shield: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_shield)
+    val academic: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_academic)
+    val clock: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_clock)
+    val location: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_location)
+    val homework: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_homework)
+    val classroom: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_classroom)
+    val map: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_map)
+    val bus: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_bus)
+    val database: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_database)
+    val info: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_info)
+    val terms: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_terms)
+    val settings: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_settings)
+    val notifications: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_notifications)
+}

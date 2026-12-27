@@ -1,3 +1,20 @@
+# 1.3.85 / 179（悬浮展开式经典标签栏、具象多色矢量图标、糯米团子升级与全景珐琅铭牌）
+
+- **悬浮展开式经典标签栏与 AI 位置切换互通**：
+  - `BottomNavigation.kt` 将经典模式底栏重构为 `60.dp` 悬浮纯白陶瓷胶囊（`campusShadow` 柔影 + `0.6.dp` 顶部受光渐变细描边），选中项通过弹性权重动画展开并显露中文标签，配合柔和底部渐变遮罩；独立 `60.dp` 圆形 AI 按钮支持左右布局切换。
+  - `GeneralSettings.kt` 移除「个性化 → AI 助手位置」仅限 Liquid Glass 可用的限制，经典与 Liquid Glass 模式均可切换「左侧 / 右侧」。
+  - `CampusApp.kt` 移除贴底模式专用的 `bottomGuard` 遮挡层与底部 `spatialBlur` 模糊带。
+- **具象多色矢量图标（轻填色 + 细描边，无额外底托）**：
+  - 新增 18 枚 `res/ui/xml/ui_ic_color_*.xml` 具象 `<glyph>` 图标（仅使用 `UiGlyphLoader` 支持的 `M/L/H/V/Q/C/Z` 指令），并在 `SettingsGlyphs.kt` 暴露 `ColorSettingsGlyphs`；原有 `SettingsGlyphs` 保持单色不变。
+  - `CampusComponents.kt` 为 `CampusListRow` 新增可选 `iconTint` 参数；在设置主页面（`NativeSettings.kt`、`SettingsRows.kt`）、功能页与校园服务（`CampusHubPages.kt`）、我的页（`MyPage.kt`）及首页卡片标题/快捷服务（`CampusHome.kt`、`HomeCards.kt`）接入多色图标；底栏、顶栏、弹出菜单、卡片微元数据图标与 AI 对话内控件保持单色。
+- **糯米团子 AI 图标放大、黑白配色与视线跟随优化**：
+  - `CampusDesignTheme.kt` 与 `BottomNavigation.kt` 将底栏糯米团子放大至 `38.dp`，改为实心 `#1C1C1E` 身体与暖瓷象牙白 `#FAF8F2` 眼睛。
+  - `AiPetGaze.kt` 增大视线转动幅度（`MAX_EYE_DX = 3.2f`、`MAX_EYE_DY = 2.8f`）并缩短触达距离（`REACH_PX = 140f`）；`AiSparkleIcon` 改用持久 `snapshotFlow` + `collectLatest` 与更高刚度跟随弹簧（`stiffness = 1800f`）。
+- **铭牌升级：全景氛围底纹卡 + 精工珐琅微章**：
+  - `CosmeticModels.kt` 与 `InboxModels.kt` 新增可选 `bannerMotif` 枚举（`mountain` / `orbit` / `wave` / `constellation`），未下发时按铭牌 ID / 名称自动兜底，完全兼容现有服务端。
+  - `CosmeticUi.kt` 将 `NameplateChip` 升级为精工珐琅微章（斜向渐变底 + 细描边 + 顶部内高光 + 四芒星徽标），并新增 `NameplateBannerSurface` 矢量氛围底纹卡，接入「我的」页（`MyPage.kt`）、侧滑抽屉（`PushDrawerPanel.kt`、`CampusApp.kt`）与铭牌选择页实时预览（`CampusEditProfilePage.kt`）。
+- 同步更新 `AppIconTest.kt`（48 枚资源数与路径指令白名单校验）与 `CosmeticModelsTest.kt`（`bannerMotif` 解析与兜底测试）；本地 `:app:testDebugUnitTest` 与 `:app:compileDebugKotlin` 通过（Lint/Release 将由 Ubuntu CI 完整校验）；真机验证 — 未验证。
+
 # 1.3.84 / 178（全应用仅保留浅色模式并切换 Glasmio 预设 Clear 效果）
 
 - **移除深色模式与相关切换控件（保留桌面小组件深浅壁纸适配）**：

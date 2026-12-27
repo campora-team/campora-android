@@ -26,6 +26,23 @@ internal enum class NameplateStyle(val wire: String) {
     }
 }
 
+internal enum class NameplateMotif(val wire: String) {
+    MOUNTAIN("mountain"),
+    ORBIT("orbit"),
+    WAVE("wave"),
+    CONSTELLATION("constellation");
+
+    companion object {
+        fun fromWire(value: String?): NameplateMotif? = when (value?.trim()?.lowercase()) {
+            "mountain" -> MOUNTAIN
+            "orbit" -> ORBIT
+            "wave" -> WAVE
+            "constellation" -> CONSTELLATION
+            else -> null
+        }
+    }
+}
+
 internal data class AvatarRingItem(
     val id: String,
     val name: String,
@@ -46,8 +63,21 @@ internal data class NameplateItem(
     val lightEndFgHex: String = lightFgHex,
     val darkEndFgHex: String = darkFgHex,
     val lightBgHex: String = "",
-    val darkBgHex: String = ""
-)
+    val darkBgHex: String = "",
+    val bannerMotif: NameplateMotif? = null
+) {
+    fun resolvedMotif(): NameplateMotif {
+        bannerMotif?.let { return it }
+        val key = (id + " " + name).lowercase()
+        return when {
+            key.contains("star") || key.contains("ai") || key.contains("violet") || key.contains("astro") -> NameplateMotif.CONSTELLATION
+            key.contains("wave") || key.contains("blue") || key.contains("ocean") || key.contains("open") -> NameplateMotif.WAVE
+            key.contains("gold") || key.contains("pro") || key.contains("pioneer") || key.contains("orbit") -> NameplateMotif.ORBIT
+            key.contains("pine") || key.contains("founder") || key.contains("campus") -> NameplateMotif.MOUNTAIN
+            else -> NameplateMotif.entries[kotlin.math.abs(id.hashCode()) % NameplateMotif.entries.size]
+        }
+    }
+}
 
 internal data class UserCosmeticsState(
     val rings: List<AvatarRingItem> = emptyList(),
@@ -140,7 +170,8 @@ internal object CosmeticsCodec {
                     lightEndFgHex = lightEndFg,
                     darkEndFgHex = darkEndFg,
                     lightBgHex = lightBg,
-                    darkBgHex = darkBg
+                    darkBgHex = darkBg,
+                    bannerMotif = NameplateMotif.fromWire(obj.optString("bannerMotif"))
                 )
             )
         }
