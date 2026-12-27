@@ -3,6 +3,7 @@ package cn.campora.app.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -12,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -74,58 +76,70 @@ import cn.campora.app.school.CampusSchools
 
     Page {
         item(key = "my-account-header") {
-            Row(
-                Modifier.fillMaxWidth()
-                    .campusProfileClickable { go(if (profile != null) "my/profile" else "settings/account") }
-                    .padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 18.dp),
-                verticalAlignment = Alignment.CenterVertically
+            val activePlate = cosmetics.activeNameplate
+            cn.campora.app.feature.account.NameplateBannerSurface(
+                nameplate = activePlate,
+                dark = dark,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp)
             ) {
-                cn.campora.app.feature.account.AvatarWithRing(
-                    size = 64.dp,
-                    ring = cosmetics.activeRing,
-                    dark = dark,
-                    avatarModel = avatarModel,
-                    contentDescription = "账户头像",
-                    muted = muted,
-                    placeholderIconSize = 28.dp,
-                    strokeWidth = 2.5.dp,
-                    ringGap = 2.5.dp
-                )
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            profile?.nickname?.ifBlank { "Campora 用户" } ?: "登录 / 注册账户",
-                            style = CampusTypography.pageTitle.copy(fontSize = CampusTypography.coreValue.fontSize.times(1.09f), fontWeight = FontWeight.SemiBold),
-                            color = scheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        cn.campora.app.feature.account.NameplateChip(cosmetics.activeNameplate, dark = dark)
-                    }
-                    Text(
-                        when {
-                            profile == null -> "使用邮箱或 QQ 生成 Campora ID"
-                            profile.accountUid.isNotBlank() -> "Campora ID · ${profile.accountUid}"
-                            profile.email.isNotBlank() -> profile.email
-                            else -> "QQ 账户"
-                        },
-                        style = CampusTypography.secondaryBody,
-                        color = muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                Row(
+                    Modifier.fillMaxWidth()
+                        .campusProfileClickable { go(if (profile != null) "my/profile" else "settings/account") }
+                        .padding(
+                            horizontal = if (activePlate != null) 14.dp else 4.dp,
+                            vertical = if (activePlate != null) 14.dp else 6.dp
+                        ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    cn.campora.app.feature.account.AvatarWithRing(
+                        size = 64.dp,
+                        ring = cosmetics.activeRing,
+                        dark = dark,
+                        avatarModel = avatarModel,
+                        contentDescription = "账户头像",
+                        muted = muted,
+                        placeholderIconSize = 28.dp,
+                        strokeWidth = 2.5.dp,
+                        ringGap = 2.5.dp
                     )
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                profile?.nickname?.ifBlank { "Campora 用户" } ?: "登录 / 注册账户",
+                                style = CampusTypography.pageTitle.copy(fontSize = CampusTypography.coreValue.fontSize.times(1.09f), fontWeight = FontWeight.SemiBold),
+                                color = scheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            cn.campora.app.feature.account.NameplateChip(activePlate, dark = dark)
+                        }
+                        Text(
+                            when {
+                                profile == null -> "使用邮箱或 QQ 生成 Campora ID"
+                                profile.accountUid.isNotBlank() -> "Campora ID · ${profile.accountUid}"
+                                profile.email.isNotBlank() -> profile.email
+                                else -> "QQ 账户"
+                            },
+                            style = CampusTypography.secondaryBody,
+                            color = muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
         item(key = "my-school-group") {
             CampusListGroup {
                 CampusListRow(
-                    icon = SettingsGlyphs.campus,
+                    icon = ColorSettingsGlyphs.campus,
+                    iconTint = Color.Unspecified,
                     title = if (!business.ready) "正在恢复学校信息" else if (selected) school.name else "选择学校",
                     subtitle = if (selected) campusNameLabel.ifBlank { "未选择常用校区" } else "管理校园身份与教务服务",
                     large = true,
@@ -135,7 +149,8 @@ import cn.campora.app.school.CampusSchools
                     CampusDivider()
                     val authHealthy = verified && business.schoolSessionLabel !in setOf("会话已过期", "在线状态待确认", "身份已记录")
                     CampusListRow(
-                        icon = SettingsGlyphs.shield,
+                        icon = ColorSettingsGlyphs.shield,
+                        iconTint = Color.Unspecified,
                         title = "统一身份认证",
                         status = when {
                             !verified -> "未认证"
@@ -151,7 +166,8 @@ import cn.campora.app.school.CampusSchools
                     if (business.provider.supportsMobileAcademic) {
                         CampusDivider()
                         CampusListRow(
-                            icon = SettingsGlyphs.academic,
+                            icon = ColorSettingsGlyphs.academic,
+                            iconTint = Color.Unspecified,
                             title = "教务查询",
                             status = if (academicConnected) "已连接" else "未连接",
                             statusColor = if (academicConnected) success else muted,
@@ -166,7 +182,8 @@ import cn.campora.app.school.CampusSchools
             Box(Modifier.padding(top = 8.dp, bottom = 6.dp)) {
                 CampusListGroup {
                     CampusListRow(
-                        icon = Icons.Outlined.Settings,
+                        icon = ColorSettingsGlyphs.settings,
+                        iconTint = Color.Unspecified,
                         title = "设置",
                         onClick = { go("settings") }
                     )

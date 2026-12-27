@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<glyph w="24" h="24" vw="24" vh="24">
+    <path fill="#FFE0E7FF" stroke="#FF4F46E5" strokeWidth="1.5" cap="round" join="round" d="M 10.5 3.2 L 12.5 8.5 L 17.8 10.5 L 12.5 12.5 L 10.5 17.8 L 8.5 12.5 L 3.2 10.5 L 8.5 8.5 Z" />
+    <path fill="#FFFDE68A" stroke="#FFD97706" strokeWidth="1.2" cap="round" join="round" d="M 18.2 14 L 19 16.2 L 21.2 17 L 19 17.8 L 18.2 20 L 17.4 17.8 L 15.2 17 L 17.4 16.2 Z" />
+</glyph>

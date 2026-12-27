@@ -101,7 +101,8 @@ internal object InboxCodec {
                 lightEndFgHex = CosmeticsCodec.normalizeHex(cosObj.optString("lightEndFg"), lightFg),
                 darkEndFgHex = CosmeticsCodec.normalizeHex(cosObj.optString("darkEndFg"), lightFg),
                 lightBgHex = CosmeticsCodec.normalizeHex(cosObj.optString("lightBg")),
-                darkBgHex = CosmeticsCodec.normalizeHex(cosObj.optString("darkBg"))
+                darkBgHex = CosmeticsCodec.normalizeHex(cosObj.optString("darkBg")),
+                bannerMotif = NameplateMotif.fromWire(cosObj.optString("bannerMotif"))
             )
             return InboxAttachment(id = cosId, kind = "nameplate", name = cosName, nameplate = plate)
         }

@@ -141,6 +141,7 @@ internal enum class CampusRowTrailing { NONE, CHEVRON, EXTERNAL }
     title: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    iconTint: Color? = null,
     subtitle: String? = null,
     status: String? = null,
     statusColor: Color? = null,
@@ -167,7 +168,7 @@ internal enum class CampusRowTrailing { NONE, CHEVRON, EXTERNAL }
     ) {
         if (icon != null) {
             Box(Modifier.size(CampusSpacing.listIconSize), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                Icon(icon, contentDescription = null, tint = iconTint ?: ink, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(CampusSpacing.listIconGap))
         }

@@ -39,7 +39,7 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
             .background(if (dark) CampusPalette.control(dark) else CampusPalette.background(dark), RoundedCornerShape(14.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, null, tint = CampusPalette.ink(dark), modifier = Modifier.size(22.dp))
+        Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -145,7 +145,7 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
 
 @Composable internal fun HomeCardTitle(label: String, icon: ImageVector) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(7.dp))
         Text(label, Modifier.weight(1f), style = CampusTypography.secondaryBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -199,7 +199,7 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(icon, null, tint = muted, modifier = Modifier.size(20.dp))
+                Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(label, style = CampusTypography.listTitleMedium)
                     Text(subtitle, style = CampusTypography.badge, color = muted)
@@ -210,7 +210,7 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
         } else {
             Column(Modifier.fillMaxWidth().padding(CampusSpacing.cardInner), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(icon, null, tint = muted, modifier = Modifier.size(18.dp))
+                    Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(19.dp))
                     Text(label, Modifier.weight(1f), style = CampusTypography.secondaryBody.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = muted, modifier = Modifier.size(16.dp))
                 }

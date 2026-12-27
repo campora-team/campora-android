@@ -2,8 +2,11 @@ package cn.campora.app.feature.account
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,9 +18,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
@@ -30,6 +40,7 @@ import cn.campora.app.data.AvatarRingItem
 import cn.campora.app.data.AvatarRingStyle
 import cn.campora.app.data.CosmeticsCodec
 import cn.campora.app.data.NameplateItem
+import cn.campora.app.data.NameplateMotif
 import cn.campora.app.data.NameplateStyle
 import cn.campora.app.design.CampusPalette
 import cn.campora.app.design.SettingsGlyphs
@@ -171,7 +182,7 @@ internal fun BoxScope.AvatarRingSlot(
     )
 }
 
-/** Renders a user nameplate (铭牌) beside a nickname in text, pill, or gradient-text style. */
+/** Renders a refined Enamel Crest nameplate (精工珐琅微章) beside a nickname. */
 @Composable
 internal fun NameplateChip(
     nameplate: NameplateItem?,
@@ -182,52 +193,195 @@ internal fun NameplateChip(
     val fgStart = Color(CosmeticsCodec.parseColorArgb(if (dark) nameplate.darkFgHex else nameplate.lightFgHex, 0xFF1C1C1EL))
     val fgEnd = Color(CosmeticsCodec.parseColorArgb(if (dark) nameplate.darkEndFgHex else nameplate.lightEndFgHex, fgStart.toArgb().toLong() and 0xFFFFFFFFL))
     val bgRaw = if (dark) nameplate.darkBgHex else nameplate.lightBgHex
-    when (nameplate.style) {
-        NameplateStyle.PILL -> {
-            val bgColor = if (bgRaw.isNotBlank()) {
-                Color(CosmeticsCodec.parseColorArgb(bgRaw, fgStart.copy(alpha = if (dark) 0.22f else 0.14f).toArgb().toLong() and 0xFFFFFFFFL))
-            } else {
-                fgStart.copy(alpha = if (dark) 0.22f else 0.12f)
+    val shape = RoundedCornerShape(50)
+    val enamelBrush = if (bgRaw.isNotBlank()) {
+        val parsedBg = Color(CosmeticsCodec.parseColorArgb(bgRaw, fgStart.copy(alpha = 0.12f).toArgb().toLong() and 0xFFFFFFFFL))
+        Brush.linearGradient(listOf(parsedBg, fgEnd.copy(alpha = 0.16f)))
+    } else {
+        Brush.linearGradient(listOf(fgStart.copy(alpha = 0.11f), fgEnd.copy(alpha = 0.18f)))
+    }
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(enamelBrush)
+            .border(0.75.dp, fgStart.copy(alpha = 0.28f), shape)
+            .drawWithContent {
+                drawContent()
+                val inset = size.height * 0.28f
+                drawLine(
+                    color = Color.White.copy(alpha = 0.72f),
+                    start = Offset(inset, 0.8.dp.toPx()),
+                    end = Offset(size.width - inset, 0.8.dp.toPx()),
+                    strokeWidth = 0.8.dp.toPx()
+                )
             }
-            Box(
-                modifier = modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(bgColor)
-                    .padding(horizontal = 7.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = nameplate.label,
+            .padding(start = 6.5.dp, end = 8.5.dp, top = 3.5.dp, bottom = 3.5.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Canvas(Modifier.size(9.dp)) {
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val outer = size.minDimension * 0.48f
+                val inner = outer * 0.28f
+                val star = Path().apply {
+                    moveTo(cx, cy - outer)
+                    lineTo(cx + inner, cy - inner)
+                    lineTo(cx + outer, cy)
+                    lineTo(cx + inner, cy + inner)
+                    lineTo(cx, cy + outer)
+                    lineTo(cx - inner, cy + inner)
+                    lineTo(cx - outer, cy)
+                    lineTo(cx - inner, cy - inner)
+                    close()
+                }
+                if (fgStart != fgEnd) {
+                    drawPath(star, brush = Brush.linearGradient(listOf(fgStart, fgEnd)))
+                } else {
+                    drawPath(star, color = fgStart)
+                }
+            }
+            val textStyle = if (nameplate.style == NameplateStyle.GRADIENT_TEXT && fgStart != fgEnd) {
+                TextStyle(
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = fgStart,
-                    maxLines = 1
+                    letterSpacing = 0.2.sp,
+                    brush = Brush.linearGradient(listOf(fgStart, fgEnd))
+                )
+            } else {
+                TextStyle(
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.2.sp,
+                    color = fgStart
                 )
             }
-        }
-        NameplateStyle.GRADIENT_TEXT -> {
             Text(
                 text = nameplate.label,
-                style = TextStyle(
-                    fontSize = 12.sp,
-                    lineHeight = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    brush = Brush.linearGradient(listOf(fgStart, fgEnd))
-                ),
-                maxLines = 1,
-                modifier = modifier
+                style = textStyle,
+                maxLines = 1
             )
         }
-        NameplateStyle.TEXT -> {
-            Text(
-                text = nameplate.label,
-                fontSize = 12.sp,
-                lineHeight = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = fgStart,
-                maxLines = 1,
-                modifier = modifier
-            )
+    }
+}
+
+/** Renders a panoramic ambient banner surface behind profile headers when a nameplate is equipped. */
+@Composable
+internal fun NameplateBannerSurface(
+    nameplate: NameplateItem?,
+    dark: Boolean = false,
+    shape: RoundedCornerShape = RoundedCornerShape(20.dp),
+    fallbackBackground: Color = Color.Transparent,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    if (nameplate == null) {
+        Box(
+            modifier = modifier
+                .clip(shape)
+                .background(fallbackBackground),
+            content = content
+        )
+        return
+    }
+    val fgStart = Color(CosmeticsCodec.parseColorArgb(if (dark) nameplate.darkFgHex else nameplate.lightFgHex, 0xFF0E4F43L))
+    val fgEnd = Color(CosmeticsCodec.parseColorArgb(if (dark) nameplate.darkEndFgHex else nameplate.lightEndFgHex, fgStart.toArgb().toLong() and 0xFFFFFFFFL))
+    val motif = nameplate.resolvedMotif()
+    val bannerBrush = Brush.linearGradient(
+        0.0f to Color.White.copy(alpha = 0.96f),
+        0.42f to Color.White.copy(alpha = 0.90f),
+        0.78f to fgEnd.copy(alpha = 0.14f),
+        1.0f to fgStart.copy(alpha = 0.22f)
+    )
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(bannerBrush)
+            .border(0.75.dp, fgStart.copy(alpha = 0.18f), shape)
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            val artW = size.width * 0.58f
+            val artLeft = size.width - artW
+            val sx = artW / 220f
+            val sy = size.height / 96f
+            withTransform({
+                translate(left = artLeft, top = 0f)
+                scale(scaleX = sx, scaleY = sy, pivot = Offset.Zero)
+            }) {
+                when (motif) {
+                    NameplateMotif.MOUNTAIN -> {
+                        drawCircle(color = fgEnd.copy(alpha = 0.18f), radius = 16f, center = Offset(176f, 24f))
+                        val backPeak = Path().apply {
+                            moveTo(18f, 96f); lineTo(82f, 40f); lineTo(122f, 72f); lineTo(166f, 26f); lineTo(224f, 78f); lineTo(224f, 96f); close()
+                        }
+                        drawPath(backPeak, color = fgEnd.copy(alpha = 0.16f))
+                        val frontPeak = Path().apply {
+                            moveTo(58f, 96f); lineTo(118f, 48f); lineTo(156f, 76f); lineTo(194f, 42f); lineTo(226f, 70f); lineTo(226f, 96f); close()
+                        }
+                        drawPath(frontPeak, color = fgStart.copy(alpha = 0.18f))
+                        val star = Path().apply {
+                            moveTo(130f, 22f); lineTo(132f, 27f); lineTo(137f, 29f); lineTo(132f, 31f)
+                            lineTo(130f, 36f); lineTo(128f, 31f); lineTo(123f, 29f); lineTo(128f, 27f); close()
+                        }
+                        drawPath(star, color = fgStart.copy(alpha = 0.42f))
+                    }
+                    NameplateMotif.ORBIT -> {
+                        rotate(degrees = -14f, pivot = Offset(175f, 52f)) {
+                            drawOval(
+                                color = fgStart.copy(alpha = 0.22f),
+                                topLeft = Offset(99f, 26f),
+                                size = Size(152f, 52f),
+                                style = Stroke(width = 1.4f)
+                            )
+                            drawOval(
+                                color = fgEnd.copy(alpha = 0.30f),
+                                topLeft = Offset(123f, 34f),
+                                size = Size(104f, 36f),
+                                style = Stroke(width = 1.2f)
+                            )
+                        }
+                        drawCircle(color = fgEnd.copy(alpha = 0.20f), radius = 22f, center = Offset(175f, 52f))
+                        drawCircle(color = fgStart.copy(alpha = 0.52f), radius = 4f, center = Offset(128f, 36f))
+                        drawCircle(color = fgEnd.copy(alpha = 0.62f), radius = 2.8f, center = Offset(202f, 30f))
+                    }
+                    NameplateMotif.WAVE -> {
+                        val wave1 = Path().apply {
+                            moveTo(20f, 76f)
+                            cubicTo(70f, 28f, 128f, 84f, 178f, 36f)
+                            cubicTo(196f, 18f, 210f, 22f, 224f, 14f)
+                            lineTo(224f, 96f); lineTo(20f, 96f); close()
+                        }
+                        drawPath(wave1, color = fgEnd.copy(alpha = 0.16f))
+                        val wave2 = Path().apply {
+                            moveTo(40f, 86f)
+                            cubicTo(94f, 42f, 146f, 92f, 224f, 44f)
+                            lineTo(224f, 96f); lineTo(40f, 96f); close()
+                        }
+                        drawPath(wave2, color = fgStart.copy(alpha = 0.14f))
+                        drawCircle(color = fgStart.copy(alpha = 0.42f), radius = 3.5f, center = Offset(182f, 24f))
+                    }
+                    NameplateMotif.CONSTELLATION -> {
+                        val line = Path().apply {
+                            moveTo(98f, 70f); lineTo(132f, 38f); lineTo(168f, 52f); lineTo(198f, 22f)
+                        }
+                        drawPath(
+                            line,
+                            color = fgStart.copy(alpha = 0.28f),
+                            style = Stroke(width = 1.2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 3f)))
+                        )
+                        drawCircle(color = fgEnd.copy(alpha = 0.12f), radius = 18f, center = Offset(198f, 22f))
+                        drawCircle(color = fgEnd.copy(alpha = 0.55f), radius = 3f, center = Offset(98f, 70f))
+                        drawCircle(color = fgStart.copy(alpha = 0.45f), radius = 4.2f, center = Offset(132f, 38f))
+                        drawCircle(color = fgEnd.copy(alpha = 0.60f), radius = 3.5f, center = Offset(168f, 52f))
+                        drawCircle(color = fgStart.copy(alpha = 0.36f), radius = 5f, center = Offset(198f, 22f))
+                    }
+                }
+            }
         }
+        content()
     }
 }

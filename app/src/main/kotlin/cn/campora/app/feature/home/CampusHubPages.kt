@@ -37,19 +37,19 @@ import cn.campora.app.navigation.BusinessGroup
 import cn.campora.app.navigation.BusinessNavigation
 
 @Composable internal fun destinationGlyph(route: String): ImageVector = when (route) {
-    "schedule" -> SettingsGlyphs.clock
-    "grades" -> SettingsGlyphs.identity
-    "exams" -> SettingsGlyphs.academic
-    "assignments" -> SettingsGlyphs.homework
-    "rooms" -> SettingsGlyphs.classroom
-    "official_academic" -> SettingsGlyphs.academic
-    "official_cloud" -> SettingsGlyphs.database
-    "map" -> SettingsGlyphs.map
-    "bus" -> SettingsGlyphs.bus
-    "library" -> SettingsGlyphs.terms
-    "dining" -> SettingsGlyphs.location
-    "notices" -> SettingsGlyphs.info
-    else -> SettingsGlyphs.info
+    "schedule" -> ColorSettingsGlyphs.clock
+    "grades" -> ColorSettingsGlyphs.identity
+    "exams" -> ColorSettingsGlyphs.academic
+    "assignments" -> ColorSettingsGlyphs.homework
+    "rooms" -> ColorSettingsGlyphs.classroom
+    "official_academic" -> ColorSettingsGlyphs.academic
+    "official_cloud" -> ColorSettingsGlyphs.database
+    "map" -> ColorSettingsGlyphs.map
+    "bus" -> ColorSettingsGlyphs.bus
+    "library" -> ColorSettingsGlyphs.terms
+    "dining" -> ColorSettingsGlyphs.location
+    "notices" -> ColorSettingsGlyphs.info
+    else -> ColorSettingsGlyphs.info
 }
 
 /** Top-level Functions tab (功能): holds the Campus Services entry card now, leaving room for future features. */
@@ -61,7 +61,8 @@ import cn.campora.app.navigation.BusinessNavigation
         item(key = "functions-campus-services") {
             CampusListGroup {
                 CampusListRow(
-                    icon = SettingsGlyphs.campus,
+                    icon = ColorSettingsGlyphs.campus,
+                    iconTint = Color.Unspecified,
                     title = "校园服务",
                     subtitle = if (context.stage == CampusStage.NO_SCHOOL) "选择学校后查看可用服务" else "首页快捷入口与本校服务",
                     large = true,
@@ -72,7 +73,8 @@ import cn.campora.app.navigation.BusinessNavigation
         item(key = "functions-campus-news") {
             CampusListGroup {
                 CampusListRow(
-                    icon = SettingsGlyphs.info,
+                    icon = ColorSettingsGlyphs.info,
+                    iconTint = Color.Unspecified,
                     title = "校园资讯",
                     subtitle = "公开通知聚合、文章导入与 AI 总结（不配置 AI 亦可浏览）",
                     large = true,
@@ -164,8 +166,8 @@ import cn.campora.app.navigation.BusinessNavigation
                     Icon(
                         icon,
                         contentDescription = null,
-                        tint = if (dimmed) muted else ink,
-                        modifier = Modifier.size(23.dp)
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 if (badge != null) {
@@ -210,7 +212,8 @@ import cn.campora.app.navigation.BusinessNavigation
             item(key = "more-select-school") {
                 CampusListGroup {
                     CampusListRow(
-                        icon = SettingsGlyphs.campus,
+                        icon = ColorSettingsGlyphs.campus,
+                        iconTint = Color.Unspecified,
                         title = "选择学校",
                         subtitle = "根据学校展示可用功能",
                         large = true,
@@ -222,7 +225,8 @@ import cn.campora.app.navigation.BusinessNavigation
             item(key = "more-empty") {
                 CampusListGroup {
                     CampusListRow(
-                        icon = SettingsGlyphs.shield,
+                        icon = ColorSettingsGlyphs.shield,
+                        iconTint = Color.Unspecified,
                         title = "统一身份认证",
                         subtitle = "本校校园服务尚未接入",
                         large = true,
@@ -479,6 +483,7 @@ import cn.campora.app.navigation.BusinessNavigation
                 if (i > 0) CampusDivider()
                 CampusListRow(
                     icon = destinationGlyph(d.route),
+                    iconTint = Color.Unspecified,
                     title = d.title,
                     trailing = if (d.external) CampusRowTrailing.EXTERNAL else CampusRowTrailing.CHEVRON,
                     onClick = { go(d.route) }

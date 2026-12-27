@@ -69,7 +69,7 @@ import cn.campora.app.reminder.*
 import cn.campora.app.school.*
 import cn.campora.app.widget.*
 
-internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val sub:String="",val trailing:String="",val keywords:String="",val checked:Boolean?=null,val action:()->Unit)
+internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val sub:String="",val trailing:String="",val keywords:String="",val checked:Boolean?=null,val coloredIcon:Boolean=false,val action:()->Unit)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun NativeSettings(
@@ -341,17 +341,17 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
     val loginDraft=remember(selectedSchool.id) { loginDrafts.getOrPut(selectedSchool.id) { SchoolLoginDraft() } }
     val qqState by vm.qqAccount.state.collectAsStateWithLifecycle()
     val groups=listOf(
-        listOf(SettingEntry("账户与安全",SettingsGlyphs.account,trailing=qqState.profile?.let { it.nickname.ifBlank { it.accountUid.ifBlank { "已登录" } } } ?: "未登录",keywords="账户 账户与安全 Campora ID 邮箱 注册 登录 QQ 绑定 解绑 安全 密码 昵称"){openSection("账户与安全")}),
+        listOf(SettingEntry("账户与安全",ColorSettingsGlyphs.account,trailing=qqState.profile?.let { it.nickname.ifBlank { it.accountUid.ifBlank { "已登录" } } } ?: "未登录",keywords="账户 账户与安全 Campora ID 邮箱 注册 登录 QQ 绑定 解绑 安全 密码 昵称",coloredIcon=true){openSection("账户与安全")}),
         listOf(
-            SettingEntry("常规",Icons.Default.Settings,keywords="触觉反馈 震动 振动 haptic 日常频道 频道 排序 课程表 空教室 班车 作业 考试"){openSection("常规")},
-            SettingEntry("AI 服务",SettingsGlyphs.ai,keywords="AI 助手 模型 API Key OpenAI 授权 上下文 简报 资讯"){openSection("AI 服务")},
-            SettingEntry("系统通知",Icons.Default.Notifications,keywords="课程 上课 提醒 原子通知 实时通知 作业 考试 班车 系统"){openSection("系统通知")},
-            SettingEntry("个性化",SettingsGlyphs.appearance,keywords="标签栏 Liquid Glass Glasmio 液态玻璃 经典 导航栏 AI 助手 位置"){openSection("个性化")},
-            SettingEntry("桌面组件",SettingsGlyphs.classroom,keywords="桌面 小组件 Widget 课程动态 倒计时 透明度 预览"){openSection("桌面组件")},
-            SettingEntry("权限管理",SettingsGlyphs.shield,keywords="相机 摄像头 授权 权限"){openSection("权限管理")}
+            SettingEntry("常规",ColorSettingsGlyphs.settings,keywords="触觉反馈 震动 振动 haptic 日常频道 频道 排序 课程表 空教室 班车 作业 考试",coloredIcon=true){openSection("常规")},
+            SettingEntry("AI 服务",ColorSettingsGlyphs.ai,keywords="AI 助手 模型 API Key OpenAI 授权 上下文 简报 资讯",coloredIcon=true){openSection("AI 服务")},
+            SettingEntry("系统通知",ColorSettingsGlyphs.notifications,keywords="课程 上课 提醒 原子通知 实时通知 作业 考试 班车 系统",coloredIcon=true){openSection("系统通知")},
+            SettingEntry("个性化",ColorSettingsGlyphs.appearance,keywords="标签栏 Liquid Glass Glasmio 液态玻璃 经典 导航栏 AI 助手 位置",coloredIcon=true){openSection("个性化")},
+            SettingEntry("桌面组件",ColorSettingsGlyphs.classroom,keywords="桌面 小组件 Widget 课程动态 倒计时 透明度 预览",coloredIcon=true){openSection("桌面组件")},
+            SettingEntry("权限管理",ColorSettingsGlyphs.shield,keywords="相机 摄像头 授权 权限",coloredIcon=true){openSection("权限管理")}
         ),
         listOf(
-            SettingEntry("关于",SettingsGlyphs.info,keywords="版本 检查更新 官网 隐私政策 使用条款 开源许可 帮助"){openSection("关于")}
+            SettingEntry("关于",ColorSettingsGlyphs.info,keywords="版本 检查更新 官网 隐私政策 使用条款 开源许可 帮助",coloredIcon=true){openSection("关于")}
         )
     )
     if(confirmSchoolLogout) SchoolConfirmationCard(
