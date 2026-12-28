@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -29,7 +30,6 @@ import cn.campora.app.data.*
 import cn.campora.app.design.*
 import cn.campora.app.feature.academic.AcademicExamsLogic
 import cn.campora.app.feature.academic.AcademicLogic
-import cn.campora.app.feature.academic.AcademicAssignmentsLogic
 import cn.campora.app.feature.academic.ExamPhase
 import cn.campora.app.feature.academic.visibleCourses
 import cn.campora.app.motion.rememberCampusListState
@@ -106,28 +106,27 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
             }
         }
         item(key = "home-skeleton-metrics") {
-            HomeSurface {
-                Column {
-                    repeat(2) {
-                        Row(Modifier.fillMaxWidth().height(54.dp).padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween) {
-                            Box(Modifier.width(90.dp).height(16.dp).clip(CampusShapes.pill).background(fill))
-                            Box(Modifier.width(60.dp).height(14.dp).clip(CampusShapes.pill).background(fill))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CampusSpacing.cardGap)) {
+                repeat(2) {
+                    HomeSurface(Modifier.weight(1f)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(fill))
+                            Box(Modifier.width(44.dp).height(24.dp).clip(RoundedCornerShape(8.dp)).background(fill))
+                            Box(Modifier.width(64.dp).height(14.dp).clip(RoundedCornerShape(6.dp)).background(fill))
                         }
                     }
                 }
             }
         }
         item(key = "home-skeleton-services") {
-            Box {
+            HomeSurface {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     repeat(4) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(fill))
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(fill))
                             Box(Modifier.width(38.dp).height(12.dp).clip(RoundedCornerShape(5.dp)).background(fill))
                         }
                     }
@@ -205,47 +204,24 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     val supportsAcademic = context.provider.supportsMobileAcademic
     val showAssignments = "assignments" in capabilities && context.identity != null
     val showExams = "exams" in capabilities && context.identity != null
-    val availableShortcuts = remember(context.provider, homeShortcuts) {
-        val entries = cn.campora.app.navigation.BusinessNavigation.entries
-            .filter { it.route in capabilities }.associateBy { it.route }
-        homeShortcuts.distinct().mapNotNull { entries[it] }.take(8)
-    }
+    val hasShortcuts = listOf("grades", "rooms", "map", "bus").any { it in capabilities }
     val showDashboard = context.provider.supportsMobileAcademic && (context.stage == CampusStage.ACADEMIC_CONNECTED || context.mobile.schedule != null)
     val schedule = if (showDashboard) data.optJSONObject("academicSchedule") else null
     val week = dashboardWeek(schedule, date)
     val courses = remember(data, schedule, date) { dashboardLessons(data, schedule, date) }
     val tomorrow = remember(data, schedule, date) { dashboardLessons(data, schedule, date.plusDays(1)) }
     val feature = HomeDashboardLogic.featured(courses, tomorrow, now)
-        ?: tomorrow.minByOrNull { it.start }?.takeIf { now.hour >= 18 && courses.isEmpty() }
     val assignments = if (showAssignments) data.optJSONObject("assignmentSnapshot") else null
-    fun dayLabel(day: LocalDate) = when (day) {
-        date -> "今天"
-        date.plusDays(1) -> "明天"
-        else -> "${day.monthValue}月${day.dayOfMonth}日"
-    }
-    val assignmentSummary = remember(assignments, now) {
-        val rows = assignments?.optJSONArray("items").objects()
-        val pending = rows.count { AcademicLogic.assignmentMatches(it.text("status"), "pending") }
-        val nearest = AcademicAssignmentsLogic.nearestPending(rows, now.toLocalDateTime())
-        val raw = nearest?.first?.text("due").orEmpty()
-        val due = AcademicAssignmentsLogic.parseDueDateTime(raw)
-        val time = if (due != null && ':' in raw) " " + due.format(homeTimeFormat) else ""
-        val summary = when {
-            pending == 0 -> "暂无待交"
-            due == null -> "$pending 项 · 截止时间待确认"
-            nearest?.second == true -> "$pending 项 · 有作业已逾期"
-            else -> "$pending 项 · ${dayLabel(due.toLocalDate())}$time 截止"
-        }
-        if (assignments?.optBoolean("mobileLive") == true) summary else "上次同步 · $summary"
+    val pending = remember(assignments) {
+        assignments?.optJSONArray("items").objects().count { AcademicLogic.assignmentMatches(it.text("status"), "pending") }
     }
     val exams = if (showDashboard) data.optJSONObject("examSnapshot") else null
     val examItems = remember(exams, date, nowTime) {
         AcademicExamsLogic.buildItems(exams?.optJSONArray("items").objects(), date, nowTime)
     }
-    val upcomingDates = examItems.filter {
-        (it.phase == ExamPhase.TODAY || it.phase == ExamPhase.UPCOMING) && (it.daysDelta ?: 99L) < 14L
-    }.mapNotNull { it.date }
-    val firstExam = upcomingDates.minOrNull()
+    val nextExamsCount = remember(examItems) {
+        examItems.count { (it.phase == ExamPhase.TODAY || it.phase == ExamPhase.UPCOMING) && (it.daysDelta ?: 99L) < 14L }
+    }
     val undated = remember(examItems) { examItems.count { it.phase == ExamPhase.UNDATED } }
 
     fun openLesson(lesson: HomeLesson) {
@@ -263,26 +239,48 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
         }
         val pendingLogin = context.mobile.busy && context.mobile.savedPassword && context.mobile.autoRefresh
         if (!showDashboard && !pendingLogin && context.mobile.startup == AcademicStartup.DISCONNECTED) item(key = "home-onboarding") {
-            val (target, title, detail) = when {
-                context.stage == CampusStage.NO_SCHOOL ->
-                    Triple("my/school", "选择学校", "查看学校支持的校园服务")
-                context.stage == CampusStage.SCHOOL_SELECTED ->
-                    Triple("my/auth", "统一身份认证", "使用学校账号登录")
-                !supportsAcademic ->
-                    Triple("my/school", "学校管理", "暂不支持本校教务查询")
-                else ->
-                    Triple("my/academic", "连接教务系统", "同步课表、考试和成绩")
+            val dark = LocalCampusDark.current
+            val target = when (context.stage) {
+                CampusStage.NO_SCHOOL -> "my/school"
+                CampusStage.SCHOOL_SELECTED -> "my/auth"
+                else -> if (context.provider.supportsMobileAcademic) "my/academic" else "my/school"
             }
-            CampusListGroup {
-                CampusListRow(
-                    icon = if (context.stage == CampusStage.NO_SCHOOL) SettingsGlyphs.campus else SettingsGlyphs.shield,
-                    iconTint = MaterialTheme.colorScheme.onSurface,
-                    title = title,
-                    subtitle = detail,
-                    onClick = { go(target) }
-                )
+            val label = when {
+                context.stage == CampusStage.NO_SCHOOL -> "开启校园服务"
+                context.stage == CampusStage.SCHOOL_SELECTED -> "认证校园身份"
+                !context.provider.supportsMobileAcademic -> "校园身份已记录"
+                else -> "连接学校教务"
             }
-            Spacer(Modifier.height(CampusSpacing.cardGap))
+            val description = when {
+                context.stage == CampusStage.NO_SCHOOL -> "选择学校后即可使用课表与校内服务。"
+                context.stage == CampusStage.SCHOOL_SELECTED -> "完成统一身份认证以同步校内数据。"
+                !context.provider.supportsMobileAcademic -> "当前学校的教务与校园服务正在适配中。"
+                else -> "连接教务即可同步课表、考试与成绩。"
+            }
+            val action = when {
+                context.stage == CampusStage.NO_SCHOOL -> "选择学校"
+                context.stage == CampusStage.SCHOOL_SELECTED -> "去认证"
+                !context.provider.supportsMobileAcademic -> "学校管理"
+                else -> "连接教务"
+            }
+            HomeSurface(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec), onClick = { go(target) }) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        HomeGlyph(if (context.stage != CampusStage.NO_SCHOOL) ColorSettingsGlyphs.shield else ColorSettingsGlyphs.campus)
+                        Text(label, Modifier.weight(1f), style = CampusTypography.coreValue)
+                    }
+                    CampusHintNote(description, fontSize = CampusTypography.secondaryBody.fontSize, lineHeight = CampusTypography.secondaryBody.lineHeight)
+                    Box(
+                        Modifier.fillMaxWidth()
+                            .background(CampusPalette.accent(dark), CampusShapes.pill)
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CampusCenteredButtonText(action, fontSize = CampusTypography.body.fontSize, color = CampusPalette.onAccent(dark))
+                    }
+                }
+            }
         }
         if (showDashboard) item(key = "home-feature") {
             val itemMod = Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec)
@@ -292,26 +290,22 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                 }
             } else {
                 val title = when {
-                    schedule == null && context.mobile.busy -> "正在同步课表"
-                    schedule == null && context.mobile.connected -> "尚未获取课表"
-                    schedule == null && supportsAcademic -> "连接教务系统"
+                    schedule == null && supportsAcademic -> "连接教务，查看课程"
                     schedule == null -> "暂未获取本校课表"
-                    week == null -> "当前日期不在本学期内"
+                    week == null -> "当前不在已获取学期内"
                     courses.isEmpty() -> "今日无课程"
                     else -> "今日课程已结束"
                 }
                 val detail = when {
-                    schedule == null && context.mobile.busy -> "查看同步状态"
-                    schedule == null && context.mobile.connected -> "前往教务查询刷新"
-                    schedule == null && supportsAcademic -> "同步本学期课程"
+                    schedule == null && supportsAcademic -> "完成学校认证并连接教务即可查看课表"
                     schedule == null -> "前往学校管理进行设置"
-                    week == null -> "查看学期课表"
+                    week == null -> "查看已获取学期的完整课表"
                     tomorrow.isNotEmpty() -> "明日第一节课  ${tomorrow.first().start.format(homeTimeFormat)} · ${tomorrow.first().name}"
                     else -> "查看完整课表"
                 }
                 HomeSurface(itemMod, onClick = { go(if (schedule != null) "schedule" else if (supportsAcademic) "my/academic" else "my/school") }) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeCardTitle("课程表", SettingsGlyphs.clock)
+                        HomeCardTitle("课程表", ColorSettingsGlyphs.clock)
                         Text(title, style = CampusTypography.coreValue)
                         Text(detail, style = CampusTypography.secondaryBody, color = muted)
                     }
@@ -319,35 +313,75 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
             }
         }
         if ((showDashboard && (showAssignments || showExams)) || (showAssignments && !supportsAcademic)) item(key = "home-counts") {
-            HomeSurface(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec)) {
-                Column {
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec)) {
+                val stacked = maxWidth < 168.dp + with(LocalDensity.current) { CampusTypography.secondaryBody.fontSize.toDp() * 10 }
+                @Composable fun Metrics(modifier: Modifier) {
                     if (showAssignments) HomeMetric(
-                        SettingsGlyphs.homework, "待交作业",
+                        modifier, stacked, ColorSettingsGlyphs.homework,
+                        if (assignments == null) "—" else pending.toString(),
+                        "待交作业",
                         when {
-                            context.assignmentState.busy -> "同步中"
-                            assignments == null -> "前往同步"
-                            else -> assignmentSummary
-                        }
-                    ) { go("assignments") }
-                    if (showAssignments && showExams) CampusDivider()
+                            context.assignmentState.busy -> "正在同步..."
+                            assignments?.optBoolean("mobileLive") == true -> "已同步"
+                            assignments != null -> "上次同步"
+                            else -> "前往同步"
+                        },
+                        { go("assignments") }
+                    )
                     if (showExams) HomeMetric(
-                        SettingsGlyphs.academic, "近期考试",
+                        modifier, stacked, ColorSettingsGlyphs.academic,
+                        if (exams == null || (examItems.isNotEmpty() && undated == examItems.size)) "—" else nextExamsCount.toString(),
+                        "近期考试",
                         when {
-                            context.mobile.busy -> "同步中"
+                            context.mobile.busy -> "正在同步..."
                             exams == null -> "尚未获取"
-                            firstExam == null && undated > 0 -> "$undated 场时间待确认"
-                            firstExam == null -> "14 天内暂无考试"
-                            else -> "${dayLabel(firstExam)} · 14 天内 ${upcomingDates.size} 场" +
-                                if (undated > 0) " · 另 $undated 场时间待确认" else ""
-                        }
-                    ) { go("exams") }
+                            undated > 0 -> "含 $undated 场无数据"
+                            else -> "未来 14 天"
+                        },
+                        { go("exams") }
+                    )
+                }
+                if (stacked) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Metrics(Modifier.fillMaxWidth())
+                } else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CampusSpacing.cardGap)) {
+                    Metrics(Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
-        if (availableShortcuts.isNotEmpty()) item(key = "home-services") {
+        if (hasShortcuts) item(key = "home-services") {
             Column(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                HomeSection("常用服务", "全部") { go("services/detail") }
-                ServiceGrid(availableShortcuts, go)
+                HomeSection("校园服务", "全部") { go("services/detail") }
+                HomeSurface {
+                    val availableShortcuts: List<cn.campora.app.navigation.BusinessDestination> = remember(context.provider, homeShortcuts) {
+                        val allEntries = cn.campora.app.navigation.BusinessNavigation.entries
+                            .filter { context.provider.capabilities.containsKey(it.route) }
+                            .associateBy { it.route }
+                        homeShortcuts.mapNotNull { allEntries[it] }.take(8)
+                    }
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        availableShortcuts.chunked(4).forEach { rowItems ->
+                            Row(Modifier.fillMaxWidth()) {
+                                rowItems.forEach { entry ->
+                                    Column(
+                                        Modifier.weight(1f)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .campusClickable(role = Role.Button) { go(entry.route) }
+                                            .padding(horizontal = 3.dp, vertical = 10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        HomeGlyph(destinationGlyph(entry.route))
+                                        Text(entry.title, style = CampusTypography.badge, textAlign = TextAlign.Center, maxLines = 1)
+                                    }
+                                }
+                                repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

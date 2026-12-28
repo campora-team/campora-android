@@ -34,7 +34,14 @@ import java.time.format.DateTimeFormatter
 internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable internal fun HomeGlyph(icon: ImageVector) {
-    Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+    val dark = LocalCampusDark.current
+    Box(
+        Modifier.size(44.dp)
+            .background(if (dark) CampusPalette.control(dark) else CampusPalette.background(dark), RoundedCornerShape(14.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
+    }
 }
 
 @Composable internal fun HomeSource(label: String) {
@@ -62,7 +69,10 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                Modifier,
+                Modifier.background(
+                    if (today) green.copy(alpha = if (dark) .18f else .10f) else CampusPalette.control(dark),
+                    CampusShapes.pill
+                ).padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -95,8 +105,8 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
                 Text(
                     lesson.name,
                     style = CampusTypography.coreValue.copy(
-                        fontSize = 26.sp,
-                        lineHeight = 32.sp,
+                        fontSize = 22.sp,
+                        lineHeight = 28.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.4).sp
                     ),
@@ -141,7 +151,7 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
 
 @Composable internal fun HomeCardTitle(label: String, icon: ImageVector) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+        Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(7.dp))
         Text(label, Modifier.weight(1f), style = CampusTypography.secondaryBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -178,35 +188,51 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
 }
 
 @Composable internal fun HomeMetric(
+    modifier: Modifier,
+    stacked: Boolean,
     icon: ImageVector,
+    value: String,
     label: String,
-    summary: String,
+    subtitle: String,
     onClick: () -> Unit
 ) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().campusClickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(icon, null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-            if (maxWidth < (216f * scale).dp || summary.length > 15) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val valueColor = if (value == "—") muted else MaterialTheme.colorScheme.onSurface
+    HomeSurface(modifier, onClick) {
+        if (stacked) {
+            Row(
+                Modifier.fillMaxWidth().padding(CampusSpacing.cardInner),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(label, style = CampusTypography.listTitleMedium)
-                    Text(summary, style = CampusTypography.secondaryBody, color = scheme.onSurfaceVariant)
+                    Text(subtitle, style = CampusTypography.badge, color = muted)
                 }
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, style = CampusTypography.listTitleMedium)
-                    Text(summary, Modifier.weight(1f).padding(start = 6.dp), style = CampusTypography.secondaryBody,
-                        color = scheme.onSurfaceVariant, textAlign = TextAlign.End)
+                Text(value, style = CampusTypography.coreValue, color = valueColor)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = muted, modifier = Modifier.size(16.dp))
+            }
+        } else {
+            Column(Modifier.fillMaxWidth().padding(CampusSpacing.cardInner), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(19.dp))
+                    Text(label, Modifier.weight(1f), style = CampusTypography.secondaryBody.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = muted, modifier = Modifier.size(16.dp))
                 }
+                Text(
+                    value,
+                    style = CampusTypography.pageTitle.copy(
+                        fontSize = 28.sp,
+                        lineHeight = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.6).sp
+                    ),
+                    color = valueColor
+                )
+                Text(subtitle, style = CampusTypography.badge, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }
 

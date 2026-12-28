@@ -149,17 +149,26 @@ private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
         else {
             item {
                 val dark = LocalCampusDark.current
+                val cardFill = CampusPalette.card(dark)
+                val cardStroke = CampusPalette.cardBorder(dark)
+                val controlFill = CampusPalette.control(dark)
                 val ink = CampusPalette.ink(dark)
                 val muted = CampusPalette.muted(dark)
-                val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
-                @Composable fun WeekPicker() {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    // Apple Calendar-style floating capsule week switcher
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(50))
+                            .background(cardFill)
+                            .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, RoundedCornerShape(50)) else Modifier)
                             .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            Modifier.size(44.dp).clip(CircleShape)
+                            Modifier.size(36.dp).clip(CircleShape)
                                 .campusClickable(enabled = activeWeek > 1, role = Role.Button) { week = activeWeek - 1 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -177,12 +186,12 @@ private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
                                 val sunday = monday.plusDays(6)
                                 Text(
                                     "${monday.monthValue}/${monday.dayOfMonth} – ${sunday.monthValue}/${sunday.dayOfMonth}",
-                                    fontSize = 11.sp, lineHeight = 14.sp, color = muted, maxLines = 1
+                                    fontSize = 10.sp, lineHeight = 12.sp, color = muted, maxLines = 1
                                 )
                             }
                         }
                         Box(
-                            Modifier.size(44.dp).clip(CircleShape)
+                            Modifier.size(36.dp).clip(CircleShape)
                                 .campusClickable(enabled = activeWeek < total, role = Role.Button) { week = activeWeek + 1 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -194,40 +203,25 @@ private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
                             )
                         }
                     }
-                }
-                @Composable fun ViewActions() {
+                    // Segmented Week / Day capsule
                     CampusSegmentedControl(
                         options = listOf(false to "周", true to "日"),
                         selectedOption = daily,
-                        modifier = Modifier.width((96 * fontScale).dp),
+                        modifier = Modifier.width(92.dp),
                         onSelect = { daily = it }
                     )
+                    // Compact Today pill
                     Box(
-                        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50))
+                        Modifier.height(44.dp).clip(RoundedCornerShape(50))
+                            .background(cardFill)
+                            .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, RoundedCornerShape(50)) else Modifier)
                             .campusClickable(role = Role.Button) {
                                 start?.let { AcademicLogic.week(it, now.toLocalDate(), total) }?.let { week = it }
                                 day = now.dayOfWeek.value
-                            }.padding(horizontal = 10.dp),
+                            }.padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("今天", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ink)
-                    }
-                }
-                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    if (maxWidth < (350 * fontScale).dp) {
-                        Column(Modifier.fillMaxWidth()) {
-                            WeekPicker()
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically) {
-                                ViewActions()
-                            }
-                        }
-                    } else {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f)) { WeekPicker() }
-                            ViewActions()
-                        }
                     }
                 }
                 if (daily) {
