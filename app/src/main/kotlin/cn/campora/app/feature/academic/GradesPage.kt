@@ -46,6 +46,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 private val GradePine = Color(0xFF0E4F43)
+private val GradePineMid = Color(0xFF166556)
+private val GradeSummaryInk = Color(0xFFFAF8F2)
 private val GradeJadeSoft = Color(0xFFE6F0ED)
 private val GradeHairline = Color(0x141C1C1E)
 
@@ -383,15 +385,15 @@ private fun GradeSummaryCard(
 ) {
     Column(
         Modifier.fillMaxWidth()
-            .clip(CampusShapes.contentCard)
-            .background(CampusPalette.card(LocalCampusDark.current))
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(Brush.linearGradient(listOf(GradePine, GradePineMid)), CampusShapes.heroCard)
+            .padding(horizontal = 18.dp, vertical = 17.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("学期 GPA", Modifier.weight(1f), style = CampusTypography.listTitleMedium)
+            Text("学期 GPA", Modifier.weight(1f), style = CampusTypography.listTitleMedium, color = GradeSummaryInk)
             Text(
                 officialGpa,
+                color = GradeSummaryInk,
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.SemiBold,
                     fontFeatureSettings = "tnum"
@@ -400,7 +402,7 @@ private fun GradeSummaryCard(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        CampusDivider(startIndent = 0.dp)
+        Box(Modifier.fillMaxWidth().height(0.8.dp).background(Color.White.copy(alpha = 0.18f)))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GradeMetricCell(
                 label = "总学分",
@@ -426,8 +428,8 @@ private fun GradeMetricCell(label: String, value: String, modifier: Modifier = M
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             label,
-            style = CampusTypography.badge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = CampusTypography.caption,
+            color = Color.White.copy(alpha = 0.78f)
         )
         Text(
             value,
@@ -435,7 +437,7 @@ private fun GradeMetricCell(label: String, value: String, modifier: Modifier = M
                 fontWeight = FontWeight.SemiBold,
                 fontFeatureSettings = "tnum"
             ),
-            color = MaterialTheme.colorScheme.onSurface,
+            color = GradeSummaryInk,
             maxLines = 1
         )
     }
