@@ -26,6 +26,11 @@ class SchoolBoundaryTest {
                 .split('/').filter { it.isNotEmpty() }.joinToString("") { ".$it" }
             assertEquals(path, expected, source.lineSequence().first { it.startsWith("package ") }.removePrefix("package ").trim())
             if (path == "school/registry/SchoolRegistry.kt") continue
+            if (implementationDirs.none { path.startsWith("school/$it/") }) {
+                for (literal in listOf("沙河", "西土城", "滨海校区", "河西校区", "教学云", "school_web/ucloud", "school_web/notices")) {
+                    assertFalse("$path contains school-specific text or routes: $literal", source.contains(literal))
+                }
+            }
             for (school in schools) {
                 if (path.startsWith("school/$school/")) continue
                 for (marker in listOf("cn.campora.app.school.$school.", "school/$school/", ".$school.edu.cn", "\"$school\"", "school_emblem_$school")) {

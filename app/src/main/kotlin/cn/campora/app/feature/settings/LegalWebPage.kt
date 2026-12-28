@@ -253,7 +253,7 @@ internal object LegalDocumentStore {
             check(resp.isSuccessful) { "HTTP ${resp.code}" }
             val contentType = resp.header("Content-Type").orEmpty().lowercase()
             check(contentType.isEmpty() || contentType.contains("html") || contentType.contains("text/plain"))
-            val body = resp.body?.string().orEmpty()
+            val body = resp.body.string()
             check(body.length in 200..MAX_HTML_BYTES)
             return body
         }
@@ -337,8 +337,8 @@ private fun buildRichText(
     asset: String,
     dark: Boolean,
     open: (String) -> Unit,
-    onOpenDoc: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onOpenDoc: ((String) -> Unit)? = null,
     topInset: Dp = 0.dp,
     bottomInset: Dp = 28.dp
 ) {

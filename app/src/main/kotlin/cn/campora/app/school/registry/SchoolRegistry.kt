@@ -6,9 +6,6 @@ import cn.campora.app.school.tust.TustSchoolProvider
 
 /** The sole registration point. A missing school never inherits another school's services. */
 internal object SchoolRegistry {
-    // Only applies to records written before explicit school selection was added.
-    val legacyIdentitySchoolId get() = BuptSchoolProvider.school.id
-
     fun teaching(
         app: android.app.Application,
         scope: kotlinx.coroutines.CoroutineScope,
@@ -27,7 +24,7 @@ internal object SchoolRegistry {
     }
 
     fun challenges(app: android.app.Application): Map<String, cn.campora.app.school.api.ChallengeLogin> =
-        mapOf(TustSchoolProvider.school.id to cn.campora.app.school.tust.TustLogin(app))
+        mapOf(TustSchoolProvider.school.id to cn.campora.app.school.tust.auth.TustLogin(app))
 
     val providers: List<SchoolProvider> = listOf(BuptSchoolProvider, TustSchoolProvider)
     val byId = providers.associateBy { it.school.id }.also {

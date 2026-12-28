@@ -2,10 +2,10 @@ package cn.campora.app.feature.home
 
 import cn.campora.app.school.api.SchoolProviders
 
-import cn.campora.app.school.bupt.busTrips
-import cn.campora.app.school.bupt.formatBusCountdown
-import cn.campora.app.school.bupt.nextBusTrip
-import cn.campora.app.school.bupt.noticeRows
+import cn.campora.app.school.bupt.bus.busTrips
+import cn.campora.app.school.bupt.bus.formatBusCountdown
+import cn.campora.app.school.bupt.bus.nextBusTrip
+import cn.campora.app.school.bupt.bus.noticeRows
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test

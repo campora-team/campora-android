@@ -11,7 +11,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
@@ -194,7 +194,6 @@ internal fun Modifier.blockChromeTouches():Modifier=pointerInput(Unit) {
     }
 }
 
-internal val scanGlyph:ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_scan_frame)
 private val LocalOverflowInteractive=staticCompositionLocalOf { true }
 
 /** Both menus open below the trigger. Shadow margins do not
@@ -267,7 +266,7 @@ internal class CampusOverflowSelection {
 }
 
 @Composable internal fun campusOverflowReveal(state:MutableTransitionState<Boolean>):State<Float> {
-    val transition=updateTransition(state,label="floating overflow")
+    val transition=rememberTransition(state,label="floating overflow")
     return transition.animateFloat(
         transitionSpec={tween(if(targetState) 200 else 160,easing=FastOutSlowInEasing)},
         label="overflow reveal"

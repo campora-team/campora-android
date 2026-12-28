@@ -1,5 +1,6 @@
 package cn.campora.app.data
 
+import cn.campora.app.data.commitChanges
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -241,7 +242,6 @@ internal class QqSessionStore(
     private val mutex = Mutex()
     private val alias = "campus.qq.session.v1"
     private val aad = "campora:qq:1906666851:v1".toByteArray()
-    private val legacyAad = "campus-assistant:qq:1906666851:v1".toByteArray()
 
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -263,7 +263,7 @@ internal class QqSessionStore(
             cipher.updateAAD(aad)
             val encrypted = cipher.doFinal(payload)
             check(cipher.iv.size == 12)
-            return prefs.edit().putString("session", Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)).commit()
+            return prefs.commitChanges { putString("session", Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)) }
         }
         return try {
             attempt()
@@ -289,7 +289,7 @@ internal class QqSessionStore(
     }
 
     override suspend fun setConsent(value: Boolean): Boolean = withContext(ioDispatcher) {
-        mutex.withLock { prefs.edit().putBoolean("consent", value).commit() }
+        mutex.withLock { prefs.commitChanges { putBoolean("consent", value) } }
     }
 
     override suspend fun save(session: QqSession): Boolean = withContext(ioDispatcher) {
@@ -307,12 +307,7 @@ internal class QqSessionStore(
                 cipher.updateAAD(associated)
                 return String(cipher.doFinal(bytes.copyOfRange(12, bytes.size)), Charsets.UTF_8)
             }
-            val plain = runCatching { decryptWith(aad) }.getOrElse {
-                decryptWith(legacyAad).also { migrated ->
-                    runCatching { saveLocked(QqSession.parse(migrated)) }
-                }
-            }
-            QqSession.parse(plain)
+            QqSession.parse(decryptWith(aad))
         }
     }
 

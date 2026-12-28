@@ -2,6 +2,7 @@ package cn.campora.app.school
 import org.junit.Assert.*
 import org.junit.Test
 class SchoolAuthDiagnosticsTest {
+    private val schoolErrorGroups = schoolErrorCatalog.entries.groupBy { it.key.substringBefore('-') }
     @Test fun codesAreCataloguedAndDoNotLeakDetails() {
         assertEquals("TUST-06",schoolErrorCode("TUST-06：不支持的方式"))
         assertEquals("TUST-NET-DNS",schoolErrorCode(schoolNetworkMessage("TUST-NET",java.net.UnknownHostException("secret"))))

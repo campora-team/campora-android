@@ -362,8 +362,8 @@ internal enum class CampusButtonStyle { PRIMARY, SECONDARY, GHOST_OUTLINED }
 /** Shared 44dp circular refresh button preventing duplicate requests while busy. */
 @Composable internal fun CampusRefreshButton(
     busy: Boolean,
-    contentDescription: String = "刷新",
     modifier: Modifier = Modifier,
+    contentDescription: String = "刷新",
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {

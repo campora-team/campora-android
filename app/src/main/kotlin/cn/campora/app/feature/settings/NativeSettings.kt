@@ -1,5 +1,6 @@
 package cn.campora.app.feature.settings
 
+import androidx.core.content.edit
 import cn.campora.app.school.api.SchoolProviders
 
 import cn.campora.app.feature.academic.MobileAcademicPage
@@ -39,6 +40,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -83,21 +85,13 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
     val currentlyActive by rememberUpdatedState(active)
     val latestSchoolRemoved by rememberUpdatedState(onSchoolRemoved)
     val changeStack by rememberUpdatedState(onSectionStackChange)
-    // Older saved navigation state may still refer to the removed campus subpage.
     LaunchedEffect(Unit) {
-        if(sectionStack.any { it=="学校统一身份认证" || it=="实时教务查询" }) {
-            val migrated=sectionStack.map { when(it) { "学校统一身份认证"->"统一身份认证"; "实时教务查询"->"教务查询";else->it } }
-            changeStack(if(migrated.getOrNull(1)=="统一身份认证") listOf("","学校")+migrated.drop(1) else migrated)
-        }
-        if(sectionStack.any { it=="隐私说明" }) changeStack(sectionStack.map { if(it=="隐私说明") "隐私政策" else it })
-        if(sectionStack.any { it=="账户" }) changeStack(sectionStack.map { if(it=="账户") "账户与安全" else it })
-        if(sectionStack.lastOrNull()=="常用校区") changeStack(sectionStack.dropLast(1).ifEmpty { listOf("学校") })
         if(schoolFlow) {
             val restored=sectionStack.filter(PersonalManagementNavigation::isSchoolPage)
             changeStack(restored.ifEmpty { PersonalManagementNavigation.initialStack(initialSection) })
-        } else if(initialSection=="账户与安全" || initialSection=="账户") {
+        } else if(initialSection=="账户与安全") {
             // The personal header opens a standalone account flow and returns to My.
-            changeStack(sectionStack.map { if(it=="账户") "账户与安全" else it }.filter { it=="账户与安全" || it=="隐私政策" }.ifEmpty { listOf("账户与安全") })
+            changeStack(sectionStack.filter { it=="账户与安全" || it=="隐私政策" }.ifEmpty { listOf("账户与安全") })
         } else if(initialSection=="编辑资料") {
             changeStack(sectionStack.filter { it=="编辑资料" || it=="轮廓" || it=="铭牌" }.ifEmpty { listOf("编辑资料") })
         } else if(initialSection=="个性化") {
@@ -105,7 +99,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
         } else if(initialSection=="关于") {
             changeStack(sectionStack.filter { it=="关于" || it=="认证错误码说明" }.ifEmpty { listOf("关于") })
         } else if(sectionStack.any(PersonalManagementNavigation::isSchoolPage)) {
-            // A restored legacy Settings stack must not expose the removed school entry.
+            // School management has its own navigation stack.
             changeStack(listOf(""))
         }
     }
@@ -579,7 +573,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                                 Text("统一身份认证",Modifier.weight(1f),fontSize=16.sp,color=ink)
                                 Text(if(verifiedForSchool) "已认证" else "未认证",fontSize=14.sp,color=muted)
                                 Spacer(Modifier.width(7.dp))
-                                Icon(Icons.Default.KeyboardArrowRight,null,tint=muted,modifier=Modifier.size(22.dp))
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,null,tint=muted,modifier=Modifier.size(22.dp))
                             }
                             if(SchoolProviders.resolve(selectedSchool.id).supportsMobileAcademic) {
                                 SettingsCapsuleDivider()
@@ -590,7 +584,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                                     Text("教务查询",Modifier.weight(1f),fontSize=16.sp,color=ink)
                                     Text(if(academicConnected) "已连接" else "未连接",fontSize=14.sp,color=muted)
                                     Spacer(Modifier.width(7.dp))
-                                    Icon(Icons.Default.KeyboardArrowRight,null,tint=muted,modifier=Modifier.size(22.dp))
+                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,null,tint=muted,modifier=Modifier.size(22.dp))
                                 }
                             }
                             SettingsCapsuleDivider()
@@ -616,7 +610,8 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                     cn.campora.app.feature.ai.AiSettingsPage(
                         configRepo = vm.aiConfig,
                         assistant = vm.aiAssistant,
-                        newsRepo = vm.campusNews
+                        newsRepo = vm.campusNews,
+                        campusExample = SchoolProviders.resolve(selectedSchool.id).services.campusExample
                     )
                 }
                 "个性化" -> item(key = "personalization-group") {
@@ -675,7 +670,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                         }
                     )
                 }
-                "通知", "系统通知" -> item { ReminderSettings(vm,panel,outline,ink,muted) }
+                "通知", "系统通知" -> item { ReminderSettings(vm,SchoolProviders.resolve(selectedSchool.id).services,panel,outline,ink,muted) }
                 "通知中心" -> item(key="cloud-notices-center") {
                     val cloudState by vm.cloud.state.collectAsStateWithLifecycle()
                     val seenCtx = androidx.compose.ui.platform.LocalContext.current
@@ -684,7 +679,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                         onMarkSeen = {
                             val prefs = seenCtx.getSharedPreferences("campora_notices_seen", android.content.Context.MODE_PRIVATE)
                             val ids: Set<String> = cloudState.visibleNotices.mapTo(mutableSetOf()) { it.id }
-                            prefs.edit().putStringSet("seen_ids", ids).apply()
+                            prefs.edit { putStringSet("seen_ids", ids) }
                         },
                         panel = panel,
                         outline = outline,
@@ -802,7 +797,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                                     Text(updateTrailing,fontSize=14.sp,fontWeight=if(hasUpdate) FontWeight.Medium else FontWeight.Normal,
                                         color=if(hasUpdate) updateAccent else muted)
                                     Spacer(Modifier.width(7.dp))
-                                    Icon(Icons.Default.KeyboardArrowRight,"检查更新",tint=muted,modifier=Modifier.size(22.dp))
+                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,"检查更新",tint=muted,modifier=Modifier.size(22.dp))
                                 }
                             }
                             SettingsCapsuleDivider()

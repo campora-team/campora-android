@@ -1,10 +1,10 @@
 package cn.campora.app.reminder
 
+import androidx.core.net.toUri
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,8 +54,8 @@ internal object ReminderSyncPolicy {
         val mobileBusy=hasIdentity && business.mobile.busy && !mobileConnected
         val busCampus=if("bus" in business.provider.capabilities && business.school.campuses.any { it.first == business.campus }) business.campus else ""
         val homeworkAvailable = hasIdentity && hasAssignments && data.has("assignmentSnapshot")
-        val scheduleAvailable = mobileConnected && data.has("academicSchedule")
-        val examsAvailable = mobileConnected && data.has("examSnapshot")
+        val scheduleAvailable = mobileConnected && "schedule" in business.provider.capabilities && data.has("academicSchedule")
+        val examsAvailable = mobileConnected && "exams" in business.provider.capabilities && data.has("examSnapshot")
         val spec=ReminderSyncSpec(
             keepScheduleWhileBusy=mobileBusy,
             scheduleAvailable=scheduleAvailable,
@@ -74,7 +74,7 @@ internal object ReminderSyncPolicy {
             if((opt.before || opt.live) && scheduleAvailable || (opt.exams && examsAvailable)) {
                 add("移动教务")
             }
-            if(opt.homework && homeworkAvailable) add("教学云作业")
+            if(opt.homework && homeworkAvailable) add("${business.provider.services.platform}作业")
             if(opt.bus && busCampus.isNotBlank()) add("校车班次")
         }
         return ReminderSyncPlanResult(scope,spec,input,sourceLabels)
@@ -112,7 +112,7 @@ internal class ReminderCoordinator(private val app:Application,private val jobs:
     }
 }
 
-@Composable internal fun ReminderSettings(vm:CampusViewModel,panel:Color,outline:Color,ink:Color,muted:Color) {
+@Composable internal fun ReminderSettings(vm:CampusViewModel,services:cn.campora.app.school.api.SchoolServices,panel:Color,outline:Color,ink:Color,muted:Color) {
     val ctx=LocalContext.current
     val model=vm.reminders
     val config by model.options.collectAsStateWithLifecycle()
@@ -150,30 +150,33 @@ internal class ReminderCoordinator(private val app:Application,private val jobs:
             }
         ),panel,outline,ink,muted)
         if(active) {
-            SettingsGroup(listOf(
-                SettingEntry("上课提醒",checked=opt.before) { save(opt.copy(before=!opt.before)) }
-            ),panel,outline,ink,muted)
-            if(opt.before) GeneralChoiceCapsule("提前时间",opt.lead.toString(),
-                listOf(5,10,15,30,60).map { it.toString() to "$it 分钟" },
-                panel,outline,ink,muted) { save(opt.copy(lead=it.toInt())) }
-            SettingsGroup(buildList {
-                val mode=if(VivoReminder.supported) "优先使用 OriginOS 原子通知，实际显示取决于设备和场景授权"
-                    else "支持时使用系统实时更新，其他设备显示普通通知"
-                add(SettingEntry("实时课程通知",sub=mode,checked=opt.live) { save(opt.copy(live=!opt.live)) })
-                if(opt.live) {
-                    add(SettingEntry("显示课程进度",checked=opt.progress) { save(opt.copy(progress=!opt.progress)) })
-                    add(SettingEntry("课间显示下一节课",checked=opt.breaks) { save(opt.copy(breaks=!opt.breaks)) })
-                }
-            },panel,outline,ink,muted)
-            SettingsGroup(listOf(
-                SettingEntry("考试提醒",sub="考试开始前 1 小时",checked=opt.exams) { save(opt.copy(exams=!opt.exams)) },
-                SettingEntry("作业提醒",sub="教学云中未完成的作业，截止前 1 小时",checked=opt.homework) {
+            if ("schedule" in services.capabilities) {
+                SettingsGroup(listOf(
+                    SettingEntry("上课提醒",checked=opt.before) { save(opt.copy(before=!opt.before)) }
+                ),panel,outline,ink,muted)
+                if(opt.before) GeneralChoiceCapsule("提前时间",opt.lead.toString(),
+                    listOf(5,10,15,30,60).map { it.toString() to "$it 分钟" },
+                    panel,outline,ink,muted) { save(opt.copy(lead=it.toInt())) }
+                SettingsGroup(buildList {
+                    val mode=if(VivoReminder.supported) "优先使用 OriginOS 原子通知，实际显示取决于设备和场景授权"
+                        else "支持时使用系统实时更新，其他设备显示普通通知"
+                    add(SettingEntry("实时课程通知",sub=mode,checked=opt.live) { save(opt.copy(live=!opt.live)) })
+                    if(opt.live) {
+                        add(SettingEntry("显示课程进度",checked=opt.progress) { save(opt.copy(progress=!opt.progress)) })
+                        add(SettingEntry("课间显示下一节课",checked=opt.breaks) { save(opt.copy(breaks=!opt.breaks)) })
+                    }
+                },panel,outline,ink,muted)
+            }
+            val reminders = buildList {
+                if ("exams" in services.capabilities) add(SettingEntry("考试提醒",sub="考试开始前 1 小时",checked=opt.exams) { save(opt.copy(exams=!opt.exams)) })
+                if ("assignments" in services.capabilities) add(SettingEntry("作业提醒",sub="${services.platform}中未完成的作业，截止前 1 小时",checked=opt.homework) {
                     save(opt.copy(homework=!opt.homework))
-                },
-                SettingEntry("班车提醒",sub="常用校区每班发车前 15 分钟，节假日请核对学校通知",checked=opt.bus) {
+                })
+                if ("bus" in services.capabilities) add(SettingEntry("班车提醒",sub="常用校区每班发车前 15 分钟，节假日请核对学校通知",checked=opt.bus) {
                     save(opt.copy(bus=!opt.bus))
-                }
-            ),panel,outline,ink,muted)
+                })
+            }
+            if (reminders.isNotEmpty()) SettingsGroup(reminders,panel,outline,ink,muted)
             SettingsGroup(buildList {
                 add(SettingEntry("夜间免打扰",sub="23:00 – 07:00",checked=opt.quiet) { save(opt.copy(quiet=!opt.quiet)) })
                 add(SettingEntry("锁屏隐藏通知",checked=opt.privateLock) { save(opt.copy(privateLock=!opt.privateLock)) })
@@ -181,8 +184,8 @@ internal class ReminderCoordinator(private val app:Application,private val jobs:
         }
         SettingsGroup(buildList {
             if(active && !exact) add(SettingEntry("设置精确提醒",sub="未授权时，省电模式可能延迟提醒") {
-                runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+ctx.packageName))) }
-                    .onFailure { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+ctx.packageName))) }
+                runCatching { ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,("package:"+ctx.packageName).toUri())) }
+                    .onFailure { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,("package:"+ctx.packageName).toUri())) }
             })
             if(active) add(SettingEntry("发送测试通知",action=model::preview))
             add(SettingEntry("系统通知设置",sub="管理通知权限、声音与振动") {

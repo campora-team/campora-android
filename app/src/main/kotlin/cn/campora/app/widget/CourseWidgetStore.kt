@@ -1,5 +1,6 @@
 package cn.campora.app.widget
 
+import androidx.core.content.edit
 import android.content.Context
 import org.json.JSONObject
 
@@ -21,12 +22,12 @@ internal object CourseWidgetStore {
     fun writeSnapshot(context: Context, snapshot: CourseWidgetSnapshot): Boolean {
         val existing = readSnapshot(context)
         if (existing.signature() == snapshot.signature()) return false
-        prefs(context).edit().putString(KEY_SNAPSHOT, snapshot.toJson().toString()).apply()
+        prefs(context).edit { putString(KEY_SNAPSHOT, snapshot.toJson().toString()) }
         return true
     }
 
     fun clearSnapshot(context: Context) {
-        prefs(context).edit().remove(KEY_SNAPSHOT).apply()
+        prefs(context).edit { remove(KEY_SNAPSHOT) }
     }
 
     fun readDefaultConfig(context: Context): CourseWidgetConfig {
@@ -36,7 +37,7 @@ internal object CourseWidgetStore {
     }
 
     fun writeDefaultConfig(context: Context, config: CourseWidgetConfig) {
-        prefs(context).edit().putString(KEY_DEFAULT_CONFIG, config.normalized().toJson().toString()).apply()
+        prefs(context).edit { putString(KEY_DEFAULT_CONFIG, config.normalized().toJson().toString()) }
     }
 
     fun readConfig(context: Context, appWidgetId: Int): CourseWidgetConfig {
@@ -47,12 +48,11 @@ internal object CourseWidgetStore {
     }
 
     fun writeConfig(context: Context, appWidgetId: Int, config: CourseWidgetConfig) {
-        prefs(context).edit()
-            .putString(KEY_CONFIG_PREFIX + appWidgetId, config.normalized().toJson().toString())
-            .apply()
+        prefs(context).edit { putString(KEY_CONFIG_PREFIX + appWidgetId, config.normalized().toJson().toString())
+             }
     }
 
     fun deleteConfig(context: Context, appWidgetId: Int) {
-        prefs(context).edit().remove(KEY_CONFIG_PREFIX + appWidgetId).apply()
+        prefs(context).edit { remove(KEY_CONFIG_PREFIX + appWidgetId) }
     }
 }

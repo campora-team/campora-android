@@ -3,9 +3,7 @@ package cn.campora.app.data
 import cn.campora.app.school.api.SchoolProviders
 
 import android.content.Context
-import androidx.datastore.core.DataMigration
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -19,25 +17,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import cn.campora.app.design.CampusDesignTheme
 import cn.campora.app.feature.home.DailyChannelPolicy
-import cn.campora.app.feature.home.DailyDestination
+import cn.campora.app.school.api.DailyDestination
 import cn.campora.app.school.CampusSchools
-
-/** Drop just the obsolete override, including an explicit false, on first settings read. */
-internal object GlassSettingsMigration : DataMigration<Preferences> {
-    private val obsoleteKey = booleanPreferencesKey("liquid_glass_reduce_transparency")
-
-    override suspend fun shouldMigrate(currentData: Preferences) = obsoleteKey in currentData
-
-    override suspend fun migrate(currentData: Preferences): Preferences =
-        currentData.toMutablePreferences().apply { remove(obsoleteKey) }.toPreferences()
-
-    override suspend fun cleanUp() = Unit
-}
 
 private val Context.settings by preferencesDataStore(
     name = "campus_settings",
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-    produceMigrations = { listOf(GlassSettingsMigration) }
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
 )
 
 fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
@@ -49,16 +34,6 @@ class CampusRepository(private val context: Context) {
         if (e is java.io.IOException) emit(emptyPreferences()) else throw e
     }
     internal val school = safeSettings.map { CampusSchools.resolve(it[stringPreferencesKey("school")] ?: "none") }
-
-    // Preserve old verified BUPT identities if they predate the explicit school preference.
-    // Never overwrite an explicit "none" or any newly selected school.
-    internal suspend fun migrateVerifiedSchool(id: String) {
-        if (!CampusSchools.isSelected(id)) return
-        context.settings.edit {
-            val key = stringPreferencesKey("school")
-            if (it[key] == null) it[key] = id
-        }
-    }
 
     suspend fun setSchool(value: String) {
         require(CampusSchools.find(value) != null)

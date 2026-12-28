@@ -81,11 +81,6 @@ private fun formatNoticeDate(publishedAtSec: Long): String {
     }
 }
 
-private fun isPriorityNotice(notice: CamporaCloudNotice): Boolean {
-    val level = notice.level.lowercase()
-    return notice.pinned || level == "warn" || level == "error"
-}
-
 /** Home displays ONLY pinned notices; non-pinned notices live in the drawer Notifications page. */
 @Composable internal fun HomeCloudNoticesSection(
     cloudNotices: List<CamporaCloudNotice>,

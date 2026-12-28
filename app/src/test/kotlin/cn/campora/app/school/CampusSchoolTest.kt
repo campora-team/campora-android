@@ -5,8 +5,8 @@ class CampusSchoolTest {
     @Test fun schoolsAreGroupedAndSorted() {
         assertEquals(listOf("bupt","tust"),CampusSchools.supported.map { it.id })
         assertEquals(listOf('B','T'),CampusSchools.groups.keys.toList())
-        val a=CampusSchool("a","北测试","",firstPinyin="bei",firstStrokes=5)
-        val z=CampusSchool("z","贝测试","",firstPinyin="bei",firstStrokes=4)
+        val a=CampusSchool("a","北测试",firstPinyin="bei",firstStrokes=5)
+        val z=CampusSchool("z","贝测试",firstPinyin="bei",firstStrokes=4)
         assertEquals(listOf("z","a"),CampusSchools.sorted(listOf(a,z)).map { it.id })
         assertNull(CampusSchools.find("other"))
         assertEquals(CampusSchools.none,CampusSchools.resolve("unknown"))

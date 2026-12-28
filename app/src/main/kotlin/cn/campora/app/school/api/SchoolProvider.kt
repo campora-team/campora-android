@@ -1,6 +1,5 @@
 package cn.campora.app.school.api
 
-import cn.campora.app.feature.home.dailyDestinations
 import cn.campora.app.school.CampusSchool
 import cn.campora.app.school.CampusSchools
 import cn.campora.app.school.SchoolAuthMode
@@ -16,11 +15,12 @@ internal interface SchoolProvider {
     val emblemTint: Long? get() = null
     val diagnostics: cn.campora.app.school.SchoolDiagnostics? get() = null
     val auth: SchoolAuthMode get() = SchoolAuthMode.UNAVAILABLE
-    val capabilities: Map<String, ServiceKind> get() = emptyMap()
+    val services: SchoolServices get() = SchoolServices.EMPTY
+    val capabilities get() = services.capabilities
     val academicPortals: Map<String, String> get() = emptyMap()
-    val externalLinks: Map<String, String> get() = emptyMap()
+    val externalLinks get() = services.externalLinks
     val pages: SchoolPages? get() = null
-    val webRoutes: Map<String, String> get() = emptyMap()
+    val webRoutes get() = services.webRoutes
     val supportsMobileAcademic: Boolean get() = false
     val campusKey: String get() = "campus_" + school.id
     val channelKey: String get() = "daily_channels_" + school.id
@@ -28,7 +28,7 @@ internal interface SchoolProvider {
     val referenceAsset: String? get() = null
     val slots: List<Pair<String, String>> get() = emptyList()
     val noticesUrl: String get() = ""
-    val channels get() = dailyDestinations.filter { it.route in capabilities }
+    val channels get() = services.channels
     fun assignmentSnapshot(state: AssignmentState): JSONObject? = null
     fun matchesCallback(uri: android.net.Uri): Boolean = false
     fun attachmentUrl(id: String): String = ""

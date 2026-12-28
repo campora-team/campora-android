@@ -23,9 +23,9 @@ internal interface SchoolDiagnostics {
 }
 
 private val diagnostics = cn.campora.app.school.registry.SchoolRegistry.providers.mapNotNull { it.diagnostics }
-private val legacySchoolErrorCatalog:Map<String,String> = diagnostics.flatMap { it.messages.toList() }.toMap() + linkedMapOf(
+private val providerErrorCatalog:Map<String,String> = diagnostics.flatMap { it.messages.toList() }.toMap() + linkedMapOf(
     "STORE-01" to "身份已返回，但本机加密保存失败。",
-    "AUTH-OTHER" to "其他认证错误，例如学校未返回有效响应、教学云配置或认证请求状态异常。"
+    "AUTH-OTHER" to "其他认证错误，例如学校未返回有效响应、教学平台配置或认证请求状态异常。"
 ) + diagnostics.flatMap { it.stages }.flatMap { stage ->
     listOf("DNS" to "无法解析学校域名","TIMEOUT" to "连接学校超时",
         "TLS" to "HTTPS 证书或连接校验失败","CONNECT" to "无法连接学校",
@@ -39,9 +39,9 @@ private fun canonicalSchoolCode(code:String):String=when {
     code=="AUTH-OTHER" -> "APP-AUTH-OTHER"
     else -> diagnostics.firstNotNullOfOrNull { it.canonical(code) } ?: code
 }
-internal val schoolErrorCatalog:Map<String,String> = legacySchoolErrorCatalog.entries
+internal val schoolErrorCatalog:Map<String,String> = providerErrorCatalog.entries
     .associate { canonicalSchoolCode(it.key) to it.value }
-private val legacyCodeByCanonical=legacySchoolErrorCatalog.keys.associateBy(::canonicalSchoolCode)
+private val providerCodeByCanonical=providerErrorCatalog.keys.associateBy(::canonicalSchoolCode)
 internal fun schoolErrorCode(status:String):String? {
     if(status.isBlank() || status.startsWith("验证码已发送") || status.startsWith("请获取并输入") ||
         status.startsWith("学校身份校验成功") || status.startsWith("学校会话刷新成功") ||
@@ -55,8 +55,6 @@ internal fun canonicalSchoolMessage(status:String):String {
     val code=canonicalSchoolCode(prefix)
     return if(prefix!=code && code in schoolErrorCatalog) code+status.substring(prefix.length) else status
 }
-internal val schoolErrorGroups:Map<String,List<Map.Entry<String,String>>> =
-    schoolErrorCatalog.entries.groupBy { it.key.substringBefore('-') }
 
 internal data class SchoolErrorSection(val id:String,val title:String,val summary:String,val codes:List<String>)
 private val networkKinds=setOf("DNS","TIMEOUT","TLS","CONNECT","IO","INTERNAL")
@@ -73,8 +71,8 @@ internal fun schoolErrorAdvice(code:String):String = when(code.substringAfterLas
     "TLS" -> "核对系统日期、时间和网络；不要关闭证书验证或安装不可信证书。"
     "INTERNAL" -> "重试一次；若持续出现，反馈错误码和操作步骤。"
     else -> {
-        val legacy = legacyCodeByCanonical[code] ?: code
-        if (legacy == "STORE-01") "检查本机存储空间及系统状态，重启应用后重试；不要清除数据作为首选。"
-        else diagnostics.firstNotNullOfOrNull { it.advice(legacy) } ?: "重新认证一次，若仍失败请反馈错误码、学校和操作步骤。"
+        val providerCode = providerCodeByCanonical[code] ?: code
+        if (providerCode == "STORE-01") "检查本机存储空间及系统状态，重启应用后重试；不要清除数据作为首选。"
+        else diagnostics.firstNotNullOfOrNull { it.advice(providerCode) } ?: "重新认证一次，若仍失败请反馈错误码、学校和操作步骤。"
     }
 }

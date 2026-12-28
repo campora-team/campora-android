@@ -1,5 +1,6 @@
 package cn.campora.app.feature.home
 
+import cn.campora.app.school.api.DailyDestination
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -44,34 +45,6 @@ import cn.campora.app.navigation.BusinessNavigation
     else -> ColorSettingsGlyphs.info
 }
 
-private val nativeToolOrder = listOf(
-    "schedule", "assignments", "exams", "rooms", "grades", "bus", "electricity", "map"
-)
-
-private val officialLinkOrder = listOf(
-    "official_academic", "official_cloud", "library", "dining"
-)
-
-private fun toolSubtitle(route: String): String = when (route) {
-    "schedule" -> "每日课表与课程详情"
-    "assignments" -> "待交作业与截止提醒"
-    "exams" -> "考试时间与考场安排"
-    "rooms" -> "按教学楼查询空闲教室"
-    "grades" -> "各学期成绩与绩点明细"
-    "bus" -> "校际班车发车时刻"
-    "electricity" -> "沙河公寓余额与用电趋势"
-    "map" -> "校区建筑与常用地点"
-    else -> ""
-}
-
-private fun officialShortLabel(route: String, fallback: String): String = when (route) {
-    "official_academic" -> "教务系统"
-    "official_cloud" -> "教学云"
-    "library" -> "图书馆"
-    "dining" -> "后勤餐饮"
-    else -> fallback
-}
-
 /** Top-level Functions tab (功能): Scheme A with top dual feature cards (校园资讯 + 官网通知),
  *  row-by-row 校内功能 grouped list (with 管理日常), and 4-column 官方直达 external links. */
 @Composable internal fun FunctionsHubPage(
@@ -80,11 +53,10 @@ private fun officialShortLabel(route: String, fallback: String): String = when (
     onManageDaily: () -> Unit,
     go: (String) -> Unit
 ) {
-    val allEntriesByRoute = CampusBusinessPolicy.visibleGroups(context)
-        .flatMap { it.entries }
-        .associateBy { it.route }
-    val nativeTools = nativeToolOrder.mapNotNull { allEntriesByRoute[it] }
-    val officialLinks = officialLinkOrder.mapNotNull { allEntriesByRoute[it] }
+    val services = context.provider.services
+    val nativeTools = if (context.ready) services.tools else emptyList()
+    val officialLinks = if (context.ready) services.links else emptyList()
+    val notice = services.byRoute["notices"]?.takeIf { context.ready }
     val dailyRouteSet = remember(dailyChannels) { dailyChannels.map { it.route }.toSet() }
     val hasDailyManager = context.provider.channels.isNotEmpty()
 
@@ -102,16 +74,13 @@ private fun officialShortLabel(route: String, fallback: String): String = when (
                     modifier = Modifier.weight(1f),
                     onClick = { go("news") }
                 )
-                FeatureEntryCard(
+                if (notice != null) FeatureEntryCard(
                     icon = ColorSettingsGlyphs.bulletin,
                     tag = "官方",
-                    title = "官网通知",
-                    subtitle = "免密直达与公告",
+                    title = notice.title,
+                    subtitle = notice.subtitle,
                     modifier = Modifier.weight(1f),
-                    onClick = {
-                        if (context.stage == CampusStage.NO_SCHOOL) go("my/school")
-                        else go("notices")
-                    }
+                    onClick = { go(notice.route) }
                 )
             }
         }
@@ -159,7 +128,7 @@ private fun officialShortLabel(route: String, fallback: String): String = when (
                         CampusListGroup {
                             nativeTools.forEachIndexed { idx, entry ->
                                 if (idx > 0) CampusDivider(startIndent = 56.dp)
-                                val baseSub = toolSubtitle(entry.route)
+                                val baseSub = entry.subtitle
                                 val subtitle = if (entry.route in dailyRouteSet) {
                                     if (baseSub.isNotEmpty()) "$baseSub · 已在日常" else "已在日常"
                                 } else baseSub
@@ -229,7 +198,7 @@ private fun officialShortLabel(route: String, fallback: String): String = when (
                                                     }
                                                 }
                                                 Text(
-                                                    text = officialShortLabel(entry.route, entry.title),
+                                                    text = entry.shortTitle,
                                                     style = CampusTypography.badge,
                                                     color = MaterialTheme.colorScheme.onSurface,
                                                     textAlign = TextAlign.Center,
@@ -376,13 +345,13 @@ private fun FeatureEntryCard(
     ref: JSONObject,
     open: (String) -> Unit,
     go: (String) -> Unit = {},
-    webAuthenticated: Boolean = false
+    webRoute: String? = null
 ) = Page {
     item {
         Heading("官网通知", "内置参考通知，非实时列表")
         Spacer(Modifier.height(10.dp))
-        if (webAuthenticated) {
-            CampusButton(text = "免密查看学校官方通知") { go("school_web/notices") }
+        if (webRoute != null) {
+            CampusButton(text = "免密查看学校官方通知") { go(webRoute) }
             Spacer(Modifier.height(8.dp))
         }
         External(LocalSchoolProvider.current.noticesUrl, "浏览器打开官方通知", open)

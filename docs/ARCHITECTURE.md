@@ -1,6 +1,6 @@
 # Campora Android 架构总览
 
-本仓库为 **Campora Android 客户端** 开源仓库，采用单主模块 `:app` + Git 子模块组合构建 `third_party/glasmio`（固定 `v0.1.6`）+ 可选本地 `:macrobenchmark` 模块。后端服务与官网由独立私有仓库维护，客户端仅通过 HTTPS 公开接口契约与之通信。
+本仓库为 **Campora Android 客户端** 开源仓库，采用单主模块 `:app` + Git 子模块组合构建 `third_party/glasmio`（固定 `v0.1.7`）+ 可选本地 `:macrobenchmark` 模块。后端服务与官网由独立私有仓库维护，客户端仅通过 HTTPS 公开接口契约与之通信。
 
 - **统一身份**：`applicationId`、Gradle `namespace`、全部 Kotlin 源码与测试根包统一为 `cn.campora.app`。
 - **工具链**：`compileSdk 37.1` / `targetSdk 36` / `minSdk 31`；AGP `9.4.1` / Gradle `9.6` / Kotlin `2.4.21` / JDK `21`。

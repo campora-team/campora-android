@@ -1,5 +1,7 @@
 package cn.campora.app.reminder
 
+import androidx.core.content.edit
+import cn.campora.app.data.commitChanges
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.*
@@ -51,14 +53,12 @@ internal object ReminderEngine {
         if(!opt.enabled) {
             c.getSystemService(AlarmManager::class.java).cancel(timer(c))
             clear(c)
-            p.edit().clear().putString("options",opt.json()).apply()
+            p.edit { clear().putString("options",opt.json()) }
             return@withLock 0
         }
         val encoded=JSONArray()
         list.forEach { encoded.put(it.encode()) }
-        p.edit().remove("archive").putString("options",opt.json()).putString("campus",campus)
-            .putString("scope",scope).putString("school", spec.schoolId)
-            .putString("events",encoded.toString()).apply()
+        p.edit { remove("archive").putString("options",opt.json()).putString("campus",campus).putString("scope",scope).putString("school", spec.schoolId).putString("events",encoded.toString()) }
         render(c)
         val provider = cn.campora.app.school.registry.SchoolRegistry.forCampus(spec.schoolId, campus)
         val asset = provider?.referenceAsset
@@ -83,14 +83,14 @@ internal object ReminderEngine {
         val settings = options(c).json()
         c.getSystemService(AlarmManager::class.java).cancel(timer(c))
         clear(c)
-        check(prefs(c).edit().clear().putString("options", settings).commit())
+        check(prefs(c).commitChanges { clear().putString("options", settings) })
     }
 
     private fun clear(c:Context) {
         val manager=c.getSystemService(NotificationManager::class.java)
         manager.activeNotifications.filter { it.notification.channelId==channel }
             .forEach { manager.cancel(it.tag,it.id) }
-        prefs(c).edit().remove("sent").apply()
+        prefs(c).edit { remove("sent") }
     }
     private fun channel(c:Context):NotificationManager {
         val manager=c.getSystemService(NotificationManager::class.java)
@@ -200,6 +200,6 @@ internal object ReminderEngine {
             }
         manager.activeNotifications.filter { it.id==12703 && (quiet || it.tag !in active) }
             .forEach { manager.cancel(it.tag,it.id) }
-        p.edit().putStringSet("sent",sent.intersect(active)).apply()
+        p.edit { putStringSet("sent",sent.intersect(active)) }
     }
 }

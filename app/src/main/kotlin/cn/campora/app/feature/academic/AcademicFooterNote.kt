@@ -82,12 +82,12 @@ internal fun buildAcademicFooterText(
 @Composable
 internal fun AcademicFooterNote(
     source: String,
+    modifier: Modifier = Modifier,
     detail: String? = null,
     fetchedAt: String,
     statusPrefix: String = "",
     disclaimer: String,
-    color: Color,
-    modifier: Modifier = Modifier
+    color: Color
 ) {
     val text = buildAcademicFooterText(
         source = source,

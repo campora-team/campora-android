@@ -165,7 +165,7 @@ internal class SchoolLoginDraft {
                         CampusToggle(rememberPassword)
                     }
                     CampusHintNote(
-                        "可选。启用后仅在本机加密保存，用于在 CAS 单点登录或教学云会话失效时自动续期。",
+                        "可选。启用后仅在本机加密保存，用于在 CAS 单点登录或${SchoolProviders.resolve(school.id).services.platform}会话失效时自动续期。",
                         color=muted,modifier=Modifier.padding(horizontal=16.dp)
                     )
                 }
@@ -204,12 +204,12 @@ internal class SchoolLoginDraft {
     busyLabel:String,
     busy:Boolean,
     succeeded:Boolean,
+    modifier:Modifier=Modifier,
     failed:Boolean=false,
     enabled:Boolean,
     containerColor:Color,
     contentColor:Color,
-    onClick:()->Unit,
-    modifier:Modifier=Modifier
+    onClick:()->Unit
 ) {
     val showingSpinner = busy || succeeded || failed
     val outcome = when {

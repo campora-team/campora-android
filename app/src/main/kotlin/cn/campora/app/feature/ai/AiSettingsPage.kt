@@ -39,7 +39,8 @@ import kotlinx.coroutines.launch
 internal fun AiSettingsPage(
     configRepo: AiConfigRepository,
     assistant: AiAssistantController,
-    newsRepo: CampusNewsRepository
+    newsRepo: CampusNewsRepository,
+    campusExample: String
 ) {
     val dark = LocalCampusDark.current
     val panel = CampusPalette.panel(dark)
@@ -352,7 +353,7 @@ internal fun AiSettingsPage(
                 modifier = Modifier.padding(horizontal = 6.dp)
             )
             AccountCard(panel, outline) {
-                AiInlineFieldRow("校区（可选）", campusPref, "如：西土城 / 沙河", ink, muted, accent) { campusPref = it }
+                AiInlineFieldRow("校区（可选）", campusPref, campusExample, ink, muted, accent) { campusPref = it }
                 SettingsCapsuleDivider()
                 AiInlineFieldRow("专业（可选）", majorPref, "如：计算机科学与技术", ink, muted, accent) { majorPref = it }
                 SettingsCapsuleDivider()

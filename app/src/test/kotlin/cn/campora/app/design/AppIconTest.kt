@@ -53,7 +53,7 @@ class AppIconTest {
         assertPrefixes("res/brand/drawable", "brand_")
         assertPrefixes("res/brand/values", "brand_")
         assertPrefixes("res/launcher/drawable", "launcher_")
-        assertPrefixes("res/launcher/mipmap-anydpi-v26", "ic_launcher")
+        assertPrefixes("res/launcher/mipmap-anydpi", "ic_launcher")
         assertPrefixes("res/notification/drawable", "ic_stat_", "notif_")
         assertPrefixes("res/notification/values", "notif_")
         assertPrefixes("res/school/drawable", "school_")
@@ -155,13 +155,13 @@ class AppIconTest {
         checkLayer("mono", "brand_mark_mono")
         checkLayer("light", "brand_artwork_light")
 
-        val icon = xml("res/launcher/mipmap-anydpi-v26/ic_launcher.xml")
+        val icon = xml("res/launcher/mipmap-anydpi/ic_launcher.xml")
         fun layer(tag: String) = (icon.getElementsByTagName(tag).item(0) as Element)
             .getAttribute("android:drawable")
         assertEquals("@color/brand_bg_light", layer("background"))
         assertEquals("@drawable/launcher_foreground_light", layer("foreground"))
         assertEquals("@drawable/launcher_foreground_mono", layer("monochrome"))
-        assertFalse(File("src/main/res/launcher/mipmap-anydpi-v26/ic_launcher_light.xml").exists())
+        assertFalse(File("src/main/res/launcher/mipmap-anydpi/ic_launcher_light.xml").exists())
     }
 
     @Test fun mainActivityIsSoleLauncherEntryWithLightAdaptiveIcon() {

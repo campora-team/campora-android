@@ -1,7 +1,8 @@
 package cn.campora.app.school
 
-import cn.campora.app.school.registry.SchoolRegistry
 
+import androidx.core.content.edit
+import cn.campora.app.data.commitChanges
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -112,10 +113,8 @@ internal class SchoolIdentityStore(context: Context) {
             cipher.iv to cipher.doFinal(rawBytes)
         }
         check(
-            prefs.edit()
-                .putString(ivKey, Base64.encodeToString(iv, Base64.NO_WRAP))
-                .putString(valueKey, Base64.encodeToString(encrypted, Base64.NO_WRAP))
-                .commit()
+            prefs.commitChanges { putString(ivKey, Base64.encodeToString(iv, Base64.NO_WRAP)).putString(valueKey, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                 }
         )
     }
 
@@ -131,7 +130,7 @@ internal class SchoolIdentityStore(context: Context) {
                 deleteKeyEntry()
                 cn.campora.app.data.KeyStoreAesGcmVault.recordVaultClearedNotice()
             }
-            prefs.edit().remove(valueKey).remove(ivKey).apply()
+            prefs.edit { remove(valueKey).remove(ivKey) }
             null
         }
     }
@@ -166,10 +165,10 @@ internal class SchoolIdentityStore(context: Context) {
             json.put("access", it.access)
                 .put("refresh", it.refresh)
                 .put("expires", it.expiresAt)
-                .put("ucloudUserId", it.userId)
+                .put("platformUserId", it.userId)
         }
         val cookiesToKeep = ssoCookies ?: run {
-            if (existing?.optString("school", SchoolRegistry.legacyIdentitySchoolId) == identity.schoolId &&
+            if (existing?.optString("school") == identity.schoolId &&
                 existing.optString("id") == identity.studentId
             ) {
                 parseCookies(existing.optJSONArray("ssoCookies"))
@@ -193,8 +192,8 @@ internal class SchoolIdentityStore(context: Context) {
     private fun readJson(): JSONObject? = decryptJson("identity", "iv")
 
     fun read(): SchoolIdentity? = synchronized(lock) {
-        readJson()?.let {
-            SchoolIdentity(it.getString("id"), it.getString("name"), it.getLong("at"), it.optString("school", SchoolRegistry.legacyIdentitySchoolId))
+        readJson()?.takeIf { CampusSchools.isSelected(it.optString("school")) }?.let {
+            SchoolIdentity(it.getString("id"), it.getString("name"), it.getLong("at"), it.optString("school"))
         }
     }
 
@@ -204,20 +203,20 @@ internal class SchoolIdentityStore(context: Context) {
             val refresh = json.optString("refresh")
             val expiry = json.optLong("expires")
             if (access.isBlank() || expiry <= 0) null
-            else if (json.optString("school", SchoolRegistry.legacyIdentitySchoolId) != expectedSchoolId) null
+            else if (json.optString("school") != expectedSchoolId) null
             else TeachingSession(
                 identity = SchoolIdentity(json.getString("id"), json.getString("name"), json.getLong("at"), expectedSchoolId),
                 access = access,
                 refresh = refresh,
                 expiresAt = expiry,
-                userId = json.optString("ucloudUserId").trim()
+                userId = json.optString("platformUserId").trim()
             )
         }
     }
 
     fun readSsoCookies(schoolId: String, now: Long = System.currentTimeMillis()): List<PersistedSsoCookie> = synchronized(lock) {
         val json = readJson() ?: return@synchronized emptyList()
-        if (json.optString("school", SchoolRegistry.legacyIdentitySchoolId) != schoolId) return@synchronized emptyList()
+        if (json.optString("school") != schoolId) return@synchronized emptyList()
         parseCookies(json.optJSONArray("ssoCookies")).filter { it.isValid(now) }
     }
 
@@ -241,13 +240,13 @@ internal class SchoolIdentityStore(context: Context) {
 
     fun clearAuthPassword() {
         synchronized(lock) {
-            check(prefs.edit().remove("auth_pwd").remove("auth_pwd_iv").commit())
+            check(prefs.commitChanges { remove("auth_pwd").remove("auth_pwd_iv") })
         }
     }
 
     fun begin(): String = synchronized(lock) {
         val state = UUID.randomUUID().toString()
-        check(prefs.edit().putString("pending", state).putLong("started", System.currentTimeMillis()).commit())
+        check(prefs.commitChanges { putString("pending", state).putLong("started", System.currentTimeMillis()) })
         state
     }
 
@@ -255,12 +254,12 @@ internal class SchoolIdentityStore(context: Context) {
         val expected = prefs.getString("pending", null)
         val age = System.currentTimeMillis() - prefs.getLong("started", 0)
         if (expected == null || state != expected || age !in 0L..600000L) return@synchronized false
-        prefs.edit().remove("pending").remove("started").commit()
+        prefs.commitChanges { remove("pending").remove("started") }
     }
 
     fun clear() {
         synchronized(lock) {
-            check(prefs.edit().clear().commit())
+            check(prefs.commitChanges { clear() })
             deleteKeyEntry()
         }
     }

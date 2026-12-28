@@ -1,5 +1,7 @@
 package cn.campora.app.feature.academic
 
+import cn.campora.app.school.api.AssignmentStatus
+
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -19,8 +21,8 @@ object AcademicLogic {
         first in 1..14 && last in first..14 && start.matches(Regex("[0-9]{2}:[0-9]{2}")) && end.matches(Regex("[0-9]{2}:[0-9]{2}")) && LocalTime.parse(start) < LocalTime.parse(end)
     }.getOrDefault(false)
     fun assignmentMatches(status: String, filter: String): Boolean = when(filter) {
-        "pending" -> status in setOf("99", "2")
-        "done" -> status in setOf("0", "1")
+        "pending" -> AssignmentStatus.parse(status).pending
+        "done" -> AssignmentStatus.parse(status).done
         "all" -> true
         else -> false
     }

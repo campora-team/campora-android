@@ -122,7 +122,7 @@ internal class CamporaCloudClient(
             override fun onResponse(call: Call, response: Response) {
                 try {
                     response.use { resp ->
-                        val body = resp.body?.string().orEmpty()
+                        val body = resp.body.string()
                         if (!resp.isSuccessful) {
                             if (!cont.isCancelled) {
                                 cont.resumeWith(
@@ -518,7 +518,7 @@ internal class CamporaCloudClient(
                 .build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful && resp.code != 404) {
-                    val body = resp.body?.string().orEmpty()
+                    val body = resp.body.string()
                     throw CamporaCloudApiException(resp.code, CamporaCloudCodec.parseErrorDetail(body))
                 }
             }

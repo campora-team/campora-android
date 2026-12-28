@@ -1,11 +1,11 @@
 package cn.campora.app.feature.scanner
 
+import androidx.core.net.toUri
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.Uri
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -311,7 +311,7 @@ import cn.campora.app.motion.*
                 val safeBottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
                 val headerHeight = 78.dp
                 val topSpace = maxOf(safeTop + headerHeight, MainChromeMetrics.topBlurDp.dp)
-                val uri = Uri.parse(value)
+                val uri = value.toUri()
                 val isWebUrl = uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank()
 
                 Box(

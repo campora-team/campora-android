@@ -284,11 +284,12 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
 }
 
 @Composable internal fun BottomGlyph(route:String,selected:Boolean,color:Color,
-    cutout:Color=MaterialTheme.colorScheme.surfaceVariant,modifier:Modifier=Modifier.size(26.dp),
+    modifier: Modifier = Modifier,
+    cutout: Color = MaterialTheme.colorScheme.surfaceVariant,
     trueCutout:Boolean=false) {
     val useClear = trueCutout && selected && route == "schedule"
     Canvas(
-        modifier.then(
+        modifier.size(26.dp).then(
             if (useClear) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             else Modifier
         )
@@ -299,14 +300,14 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                 "home" -> {
                     val house=Path().apply {
                         moveTo(3f,10f); lineTo(11f,3.1f)
-                        quadraticBezierTo(12f,2.3f,13f,3.1f)
+                        quadraticTo(12f,2.3f,13f,3.1f)
                         lineTo(21f,10f); lineTo(21f,19f)
-                        quadraticBezierTo(21f,21f,19f,21f)
+                        quadraticTo(21f,21f,19f,21f)
                         lineTo(15f,21f); lineTo(15f,15f)
-                        quadraticBezierTo(15f,14f,14f,14f)
-                        lineTo(10f,14f); quadraticBezierTo(9f,14f,9f,15f)
+                        quadraticTo(15f,14f,14f,14f)
+                        lineTo(10f,14f); quadraticTo(9f,14f,9f,15f)
                         lineTo(9f,21f); lineTo(5f,21f)
-                        quadraticBezierTo(3f,21f,3f,19f); close()
+                        quadraticTo(3f,21f,3f,19f); close()
                     }
                     if(selected) drawPath(house,color)
                     drawPath(house,color,style=stroke)
@@ -332,8 +333,8 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                     val body=Path().apply {
                         moveTo(3.8f,20.2f);lineTo(3.8f,18.8f)
                         cubicTo(3.8f,12.7f,20.2f,12.7f,20.2f,18.8f)
-                        lineTo(20.2f,20.2f);quadraticBezierTo(20.2f,21.2f,19.2f,21.2f)
-                        lineTo(4.8f,21.2f);quadraticBezierTo(3.8f,21.2f,3.8f,20.2f);close()
+                        lineTo(20.2f,20.2f);quadraticTo(20.2f,21.2f,19.2f,21.2f)
+                        lineTo(4.8f,21.2f);quadraticTo(3.8f,21.2f,3.8f,20.2f);close()
                     }
                     if(selected) drawPath(body,color)
                     drawPath(body,color,style=stroke)

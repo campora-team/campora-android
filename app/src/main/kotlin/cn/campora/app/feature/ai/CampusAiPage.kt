@@ -75,10 +75,10 @@ internal fun CampusAiPage(
     onOpenSettings: () -> Unit,
     onOpenNews: () -> Unit,
     onCloseDrawer: () -> Unit,
+    modifier: Modifier = Modifier,
     onHeaderDragDelta: (Float) -> Unit = {},
     onHeaderDragEnd: (Float) -> Unit = {},
-    isExpanded: Boolean = false,
-    modifier: Modifier = Modifier
+    isExpanded: Boolean = false
 ) {
     val dark = LocalCampusDark.current
     val bg = CampusPalette.background(dark)

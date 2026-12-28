@@ -1,5 +1,7 @@
 package cn.campora.app.feature.academic
 
+import cn.campora.app.school.api.AssignmentStatus
+
 import cn.campora.app.school.api.*
 
 import androidx.compose.animation.AnimatedVisibility
@@ -203,6 +205,7 @@ import cn.campora.app.motion.CampusMorphPair
     val nowLocal = now.toLocalDateTime()
 
     val provider = cn.campora.app.feature.home.LocalSchoolProvider.current
+    val platform = provider.services.platform
     val snapshot = data.optJSONObject("assignmentSnapshot")
     val allRows = snapshot?.optJSONArray("items").objects()
     var filterMode by rememberSaveable { mutableStateOf("pending") }
@@ -251,7 +254,7 @@ import cn.campora.app.motion.CampusMorphPair
                                 .padding(horizontal = 13.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("教学云", style = CampusTypography.caption.copy(fontWeight = FontWeight.Medium), color = ink, maxLines = 1)
+                            Text(platform, style = CampusTypography.caption.copy(fontWeight = FontWeight.Medium), color = ink, maxLines = 1)
                         }
                     }
                 }
@@ -337,8 +340,8 @@ import cn.campora.app.motion.CampusMorphPair
                     ) {
                         Text(
                             when {
-                                busy -> "正在同步教学云课程与作业…"
-                                snapshot == null -> "尚未同步教学云作业"
+                                busy -> "正在同步${platform}课程与作业…"
+                                snapshot == null -> "尚未同步${platform}作业"
                                 allRows.isEmpty() -> "当前课程暂无作业"
                                 else -> "当前筛选下暂无作业"
                             },
@@ -347,7 +350,7 @@ import cn.campora.app.motion.CampusMorphPair
                             color = ink
                         )
                         Text(
-                            "点击右上角刷新按钮同步全部课程作业，或打开教学云网页",
+                            "点击右上角刷新按钮同步全部课程作业，或打开${platform}网页",
                             fontSize = 13.sp,
                             color = muted,
                             textAlign = TextAlign.Center
@@ -366,11 +369,12 @@ import cn.campora.app.motion.CampusMorphPair
                         val courseName = row.text("course")
                         val chapter = row.text("chapter")
                         val dueText = row.text("due").ifBlank { "未公布" }
-                        val rawStatus = row.text("status")
-                        val (statusLabel, isPending) = AcademicAssignmentsLogic.statusMeta(rawStatus)
-                        val badgeColor = when (rawStatus.trim()) {
-                            "99", "", "2" -> CampusPalette.danger(dark)
-                            "0", "1" -> success
+                        val state = AssignmentStatus.parse(row.text("status"))
+                        val statusLabel = state.label
+                        val isPending = state.pending
+                        val badgeColor = when {
+                            state.pending -> CampusPalette.danger(dark)
+                            state.done -> success
                             else -> muted
                         }
                         val stripeColor = if (isPending) courseColor(courseName) else muted.copy(alpha = .45f)
@@ -465,7 +469,7 @@ import cn.campora.app.motion.CampusMorphPair
                                 ) {
                                     val bodyText = liveDetail?.content?.takeIf { it.isNotBlank() }
                                         ?: row.text("content").ifBlank {
-                                            "暂无文字要求，可点击下方直达教学云原页"
+                                            "暂无文字要求，可点击下方直达${platform}原页"
                                         }
                                     SelectionContainer {
                                         Text(bodyText, fontSize = 13.5.sp, lineHeight = 20.sp, color = muted)
@@ -522,7 +526,7 @@ import cn.campora.app.motion.CampusMorphPair
                                                 .padding(horizontal = 12.dp, vertical = 7.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("在教学云查看 / 提交 ↗", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = ink)
+                                            Text("在${platform}查看 / 提交 ↗", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = ink)
                                         }
                                     }
                                 }
@@ -535,10 +539,10 @@ import cn.campora.app.motion.CampusMorphPair
 
         item(key = "assignments-footer") {
             AcademicFooterNote(
-                source = "教学云",
+                source = platform,
                 detail = if (assignmentState.courses.isNotEmpty()) "${assignmentState.courses.size} 门课程" else null,
                 fetchedAt = snapshot?.text("fetchedAt").orEmpty(),
-                disclaimer = "作业状态与截止时间仅供参考，请以学校官方教学云为准。",
+                disclaimer = "作业状态与截止时间仅供参考，请以学校官方${platform}为准。",
                 color = muted
             )
         }

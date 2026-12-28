@@ -63,7 +63,7 @@ internal class CamporaBackendNewsAdapter(
                 }
                 throw CampusNewsSourceException(availability, "资讯同步服务暂不可用（HTTP ${resp.code}）")
             }
-            val raw = resp.body?.string().orEmpty()
+            val raw = resp.body.string()
             parseBackendPage(raw, request.schoolId)
         }
     }

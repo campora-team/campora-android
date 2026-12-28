@@ -1,5 +1,6 @@
 package cn.campora.app
 
+import androidx.core.net.toUri
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -244,7 +245,7 @@ import cn.campora.app.school.*
         }
     }
     var confirmClearDownloads by remember { mutableStateOf(false) }
-    fun open(url:String) { runCatching { CustomTabsIntent.Builder().build().launchUrl(context,Uri.parse(url)) }.recoverCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url))) }.onFailure { toast.show("无法打开外部链接", isError = true) } }
+    fun open(url:String) { runCatching { CustomTabsIntent.Builder().build().launchUrl(context,url.toUri()) }.recoverCatching { context.startActivity(Intent(Intent.ACTION_VIEW,url.toUri())) }.onFailure { toast.show("无法打开外部链接", isError = true) } }
     // Keep the underlying stack and all pager/scroll positions while viewing a lesson.
     val canViewCourse=CampusBusinessPolicy.gate(business,"schedule")==AccessGate.OPEN
     var sheetCourseId by remember(business.scopeKey,canViewCourse) { mutableStateOf<String?>(null) }
@@ -302,7 +303,7 @@ import cn.campora.app.school.*
         val external=BusinessNavigation.external(key, business.provider)
         if(external!=null) {
             if(CampusBusinessPolicy.gate(business,key)==AccessGate.OPEN) {
-                if (key == "official_cloud") {
+                if (business.provider.services.byRoute[key]?.systemBrowser == true) {
                     if (!openInBrowser(context, external)) toast.show("无法打开手机浏览器", isError = true)
                 } else open(external)
             }
@@ -318,12 +319,10 @@ import cn.campora.app.school.*
                 settleDrawer(false)
                 return
             }
-            val target=when {
-                key == "notices" && business.identity!=null && "school_web/notices" in business.provider.webRoutes -> "school_web/notices"
-                key.startsWith("school_web/ucloud") && "school_web/ucloud" in business.provider.webRoutes -> key
-                else -> CampusNavigationPolicy.detailRoute(key)
-            }
-            if(CampusNavigationPolicy.shouldPush(route,target)) {
+            val target = if (key == "notices") {
+                business.provider.services.noticePage(business.identity != null) ?: key
+            } else CampusNavigationPolicy.detailRoute(key)
+            if(CampusNavigationPolicy.shouldPush(route,target,business.provider)) {
                 focusManager.clearFocus(force=true)
                 keyboard?.hide()
                 nav.navigate(target)
@@ -687,7 +686,7 @@ import cn.campora.app.school.*
                 } else {
                     clip = false
                 }
-                if (mainBlurDp > 0.25f && android.os.Build.VERSION.SDK_INT >= 31) {
+                if (mainBlurDp > 0.25f) {
                     val px = mainBlurDp.dp.toPx()
                     renderEffect = android.graphics.RenderEffect.createBlurEffect(px, px, android.graphics.Shader.TileMode.CLAMP)
                         .asComposeRenderEffect()
@@ -763,7 +762,7 @@ import cn.campora.app.school.*
                                             if(!root && tab==activeTab) {
                                                 val detailTitle = when {
                                                     destination == "schedule/detail" -> "课程表"
-                                                    else -> BusinessNavigation.titles[destination].orEmpty()
+                                                    else -> business.provider.services.byRoute[destination]?.title ?: BusinessNavigation.titles[destination].orEmpty()
                                                 }
                                                 if(detailTitle.isNotBlank()) {
                                                     Box(Modifier.fillMaxWidth().height(CampusHeaderButtonSize)) {
@@ -814,7 +813,7 @@ import cn.campora.app.school.*
                             }
                         }
                     }
-                    listOf("schedule/detail", "grades", "exams", "assignments", "rooms", "map", "bus", "electricity").forEach { dailyRoute ->
+                    business.provider.services.tools.map { CampusNavigationPolicy.detailRoute(it.route) }.forEach { dailyRoute ->
                         campusPage(dailyRoute) {
                             AcademicDestination(dailyRoute, business, data, reference,
                                 vm.schools, ::open, goLatest, downloadHandler.attachmentDownloadHandler)
@@ -822,16 +821,12 @@ import cn.campora.app.school.*
                     }
                     val registeredWebRoutes = buildSet {
                         addAll(business.provider.webRoutes.keys)
-                        if ("school_web/ucloud" in business.provider.webRoutes) {
-                            controller.routes.filter { it.startsWith("school_web/ucloud/") }.forEach(::add)
-                            motion.from.page.route.takeIf { it.startsWith("school_web/ucloud/") }?.let(::add)
-                            motion.to.page.route.takeIf { it.startsWith("school_web/ucloud/") }?.let(::add)
-                        }
+                        val candidates = controller.routes + listOf(motion.from.page.route, motion.to.page.route)
+                        candidates.filterTo(this) { business.provider.services.webRoot(it) != null }
                     }
                     registeredWebRoutes.forEach { webRoute ->
                         campusPage(webRoute) {
-                            val gateRoute = if (webRoute.startsWith("school_web/ucloud/")) "school_web/ucloud" else webRoute
-                            GatedBusiness(business,gateRoute,{goLatest(it)}) {
+                            GatedBusiness(business,webRoute,{goLatest(it)}) {
                                 business.provider.pages?.WebPage(
                                     webRoute, schoolSsoCookies, vm.schools, ::open,
                                     downloadHandler::webDownloadHandler
@@ -860,7 +855,7 @@ import cn.campora.app.school.*
                         )
                     }
                     campusPage("my") { MyPage(qqState.profile,business,{ goLatest(it) },scopedCosmetics) }
-                    campusPage("notices") { GatedBusiness(business,"notices",{goLatest(it)}) { Notices(reference,::open,{goLatest(it)},"school_web/notices" in business.provider.webRoutes && business.identity!=null) } }
+                    campusPage("notices") { GatedBusiness(business,"notices",{goLatest(it)}) { Notices(reference,::open,{goLatest(it)},business.provider.services.noticePage(business.identity != null)) } }
                     BusinessNavigation.groups.forEach { group ->
                         campusPage(group.route) {
                             GatedBusiness(business,group.route,{goLatest(it)}) {
@@ -1061,6 +1056,7 @@ import cn.campora.app.school.*
             ) {
                 CampusDownloadsPage(
                     repo = vm.downloads,
+                    attachmentHint = business.provider.services.attachmentHint,
                     active = downloadsOpen,
                     showHeaderButtons = false,
                     onBack = { downloadsOpen = false }

@@ -162,7 +162,7 @@ private val emblemBitmapCache = android.util.LruCache<Int, androidx.compose.ui.g
             AccountCard(panel,outline) {
                 AccountValue("CAS 单点会话",if(hasSsoCookies) "已保存" else sessionState,ink)
             }
-            if(school.teachingCloudUrl.isNotBlank() && assignmentState != null) {
+            if("assignments" in SchoolProviders.resolve(school.id).capabilities && assignmentState != null) {
                 val cloudStatus = when {
                     !assignmentState.configured -> "未配置"
                     assignmentState.busy -> "同步中"
@@ -171,7 +171,7 @@ private val emblemBitmapCache = android.util.LruCache<Int, androidx.compose.ui.g
                     else -> "未连接"
                 }
                 AccountCard(panel,outline) {
-                    AccountValue("教学云平台",cloudStatus,ink)
+                    AccountValue(SchoolProviders.resolve(school.id).services.platform + "平台",cloudStatus,ink)
                 }
             }
             Row(

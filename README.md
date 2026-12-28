@@ -57,7 +57,7 @@ campora-android/
 │       ├── res/             # 按 6+1 职责域组织的资源目录（见 docs/RESOURCES.md）
 │       └── assets/          # 离线法务文本、学校参考数据与地图资源
 ├── macrobenchmark/          # 本地转场与性能基准测试模块
-├── third_party/glasmio/     # Liquid Glass 依赖子模块（固定 v0.1.6）
+├── third_party/glasmio/     # Liquid Glass 依赖子模块（固定 v0.1.7）
 ├── scripts/                 # QQ SDK 校验与 SFCompose 资源处理脚本
 ├── docs/                    # 架构、设计系统、签名、测试与项目状态文档
 └── .github/                 # CI 工作流与 PR / Issue 模板

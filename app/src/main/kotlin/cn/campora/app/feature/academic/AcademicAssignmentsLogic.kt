@@ -56,13 +56,6 @@ internal object AcademicAssignmentsLogic {
             }
         }
 
-    fun statusMeta(rawStatus: String): Pair<String, Boolean> = when (rawStatus.trim()) {
-        "99", "" -> "未提交" to true
-        "2" -> "已驳回" to true
-        "0" -> "已提交" to false
-        "1" -> "已批改" to false
-        else -> "状态未提供" to false
-    }
 
     private val dueDateRegex = Regex("(\\d{4})[-/.年](\\d{1,2})[-/.月](\\d{1,2})(?:[T\\s]+(\\d{1,2}):(\\d{2}))?")
 

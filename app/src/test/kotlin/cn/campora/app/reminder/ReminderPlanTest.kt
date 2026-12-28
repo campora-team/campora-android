@@ -53,8 +53,8 @@ class ReminderPlanTest {
     @Test fun scheduleAndMissingDeadlines() {
         val data=JSONObject("""{"academicSchedule":{"termStart":"2026-12-07","weeks":2,"courses":[
             {"id":"first","day":1,"weeks":[1],"start":"08:00","end":"08:45","name":"测试","room":"测试教室"}]},
-            "assignmentSnapshot":{"items":[{"status":"99","title":"未交","due":"2026-12-07 08:00"},
-            {"status":"0","title":"已交","due":"2026-12-07 08:00"}]}}""")
+            "assignmentSnapshot":{"items":[{"status":"PENDING","title":"未交","due":"2026-12-07 08:00"},
+            {"status":"SUBMITTED","title":"已交","due":"2026-12-07 08:00"}]}}""")
         assertEquals(listOf(lesson),ReminderPlan.lessons(data))
         assertEquals(1,ReminderPlan.deadlines(data,ReminderKind.HOMEWORK).size)
         assertNull(ReminderPlan.parseDateTime("待定"))

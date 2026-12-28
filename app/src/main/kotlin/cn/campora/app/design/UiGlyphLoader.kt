@@ -1,5 +1,6 @@
 package cn.campora.app.design
 
+import androidx.compose.ui.platform.LocalResources
 import android.content.res.Resources
 import androidx.annotation.XmlRes
 import androidx.compose.runtime.Composable
@@ -10,7 +11,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.xmlpull.v1.XmlPullParser
 import java.util.concurrent.ConcurrentHashMap
@@ -27,7 +27,7 @@ internal object UiGlyphLoader {
     @Composable
     fun get(@XmlRes resId: Int): ImageVector {
         cache[resId]?.let { return it }
-        val resources = LocalContext.current.resources
+        val resources = LocalResources.current
         return load(resources, resId)
     }
 
