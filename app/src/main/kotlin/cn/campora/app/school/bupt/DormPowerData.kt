@@ -59,13 +59,34 @@ internal data class PowerReading(val room: DormRoom, val fields: Map<String, Str
 
 internal enum class PowerRecord(val title: String, val path: String) {
     DAILY("用电明细", "/h5/energydetail"),
-    MONTH("月用电账单", "/h5/bill"),
     CREDIT("充值流水", "/h5/chargerecords");
 
     fun shift(period: String, step: Int): String =
         if (this == CREDIT) (period.toInt() + step).toString()
         else YearMonth.parse(period).plusMonths(step.toLong()).toString()
 }
+
+internal data class DailyPowerPoint(
+    val date: String,
+    val kwh: Double,
+    val kwhLabel: String,
+    val costLabel: String
+)
+
+internal fun parseDailyTrendPoints(rows: List<List<String>>): List<DailyPowerPoint> =
+    rows.mapNotNull { row ->
+        if (row.size < 3) return@mapNotNull null
+        val date = row[0].trim()
+        val kwhLabel = row[1].trim()
+        val numeric = kwhLabel.removeSuffix("度").trim().toDoubleOrNull() ?: return@mapNotNull null
+        if (!numeric.isFinite() || numeric < 0.0) return@mapNotNull null
+        DailyPowerPoint(
+            date = date,
+            kwh = numeric,
+            kwhLabel = kwhLabel,
+            costLabel = row[2].trim()
+        )
+    }.sortedBy { it.date }
 
 internal data class PowerHistory(val period: String, val rows: List<List<String>>)
 

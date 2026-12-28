@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.campora.app.design.CampusPalette
 import cn.campora.app.design.LocalCampusDark
 import cn.campora.app.design.LocalCampusToast
+import cn.campora.app.design.LocalPageBottom
+import cn.campora.app.design.LocalPageTop
 import cn.campora.app.design.campusClickable
 import cn.campora.app.news.CampusNewsItem
 import cn.campora.app.news.CampusNewsRepository
@@ -79,7 +81,12 @@ internal fun CampusNewsPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = LocalPageTop.current + 8.dp,
+            bottom = LocalPageBottom.current + 16.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(key = "news-actions") {

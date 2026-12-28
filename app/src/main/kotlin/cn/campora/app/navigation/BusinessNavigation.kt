@@ -16,14 +16,14 @@ internal object BusinessNavigation {
             BusinessDestination("map","校园地图","校区 地点"),BusinessDestination("bus","班车","校际班车 校车 交通"),
             BusinessDestination("electricity","宿舍电费","沙河 公寓 余额 电表 充值"),
             BusinessDestination("library","图书馆预约","图书馆", external = true),BusinessDestination("dining","后勤与餐饮","食堂 后勤", external = true),
-            BusinessDestination("notices","校园通知","公告")
+            BusinessDestination("notices","官网通知","公告 校园通知 官网")
         ))
     )
     val entries=groups.flatMap { it.entries }.distinctBy { it.route }
     val destinations=(tabs+groups.map { BusinessDestination(it.route,it.title) }+entries).distinctBy { it.route }
-    val titles=destinations.associate { it.route to it.title }+mapOf("settings" to "设置","schedule/detail" to "课程表","services/detail" to "校园服务" ) + cn.campora.app.school.registry.SchoolRegistry.providers.flatMap { it.webRoutes.entries }.associate { it.key to it.value }
+    val titles=destinations.associate { it.route to it.title }+mapOf("settings" to "设置","schedule/detail" to "课程表","news" to "校园资讯" ) + cn.campora.app.school.registry.SchoolRegistry.providers.flatMap { it.webRoutes.entries }.associate { it.key to it.value }
     val shortcuts=listOf("grades","exams","assignments","rooms","map","bus","notices")
     fun external(route: String, provider: cn.campora.app.school.api.SchoolProvider): String? = provider.externalLinks[route]
     fun isTab(route:String)=tabs.any { it.route==route }
-    fun isInternal(route:String)=route in setOf("schedule/detail","services/detail") || route.startsWith("course/") || (route.startsWith("school_web/") && (route in titles || route.startsWith("school_web/ucloud/"))) || destinations.any { it.route==route && !it.external }
+    fun isInternal(route:String)=route in setOf("schedule/detail","news") || route.startsWith("course/") || (route.startsWith("school_web/") && (route in titles || route.startsWith("school_web/ucloud/"))) || destinations.any { it.route==route && !it.external }
 }

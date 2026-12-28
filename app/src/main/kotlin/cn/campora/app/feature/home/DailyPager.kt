@@ -63,26 +63,32 @@ internal val dailyDestinations = listOf(
     DailyDestination("assignments", "作业"),
     DailyDestination("exams", "考试"),
     DailyDestination("rooms", "空教室"),
-    DailyDestination("bus", "班车")
+    DailyDestination("bus", "班车"),
+    DailyDestination("grades", "成绩查询"),
+    DailyDestination("electricity", "宿舍电费"),
+    DailyDestination("map", "校园地图")
 )
+
+internal val defaultDailyDestinations = dailyDestinations.take(5)
 
 internal object DailyChannelPolicy {
     private val byRoute = dailyDestinations.associateBy { it.route }
 
     fun forSchool(raw: String?, provider: SchoolProvider): List<DailyDestination> {
         val available = provider.channels
-        return normalize(raw).filter { it in available }.ifEmpty { available }
+        return normalize(raw).filter { it in available }
+            .ifEmpty { defaultDailyDestinations.filter { it in available }.ifEmpty { available } }
     }
 
     fun normalize(raw: String?): List<DailyDestination> {
-        if (raw.isNullOrBlank()) return dailyDestinations
+        if (raw.isNullOrBlank()) return defaultDailyDestinations
         val parsed = raw.split(",").map { it.trim() }.mapNotNull { byRoute[it] }.distinctBy { it.route }
-        return if (parsed.isEmpty()) dailyDestinations else parsed
+        return if (parsed.isEmpty()) defaultDailyDestinations else parsed
     }
 
     fun normalizeRoutes(routes: List<String>): List<String> {
         val parsed = routes.map { it.trim() }.filter { it in byRoute }.distinct()
-        return if (parsed.isEmpty()) dailyDestinations.map { it.route } else parsed
+        return if (parsed.isEmpty()) defaultDailyDestinations.map { it.route } else parsed
     }
 
     fun encode(channels: List<DailyDestination>): String =

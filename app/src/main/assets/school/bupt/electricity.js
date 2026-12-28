@@ -32,7 +32,7 @@
         return label && text(label.parentElement).startsWith("电表") ? click(label) : null;
     }
     if (path.toLowerCase() === "/h5/chargedetail" && text(document.querySelector(".van-nav-bar__title")) === args.meter) {
-        if (op === "history" && ["充值流水", "用电明细", "月用电账单"].includes(args.title))
+        if (op === "history" && ["充值流水", "用电明细"].includes(args.title))
             return click(find(args.title));
         if (op !== "read") return null;
         const field = name => text(find(name)?.nextElementSibling);
@@ -43,7 +43,7 @@
             subsidy: field("补助电余额"), days: field("预计可用时长(天)"), price: field("单价"),
             status: field("表计状态") };
     }
-    if (!["/h5/bill", "/h5/energydetail", "/h5/chargerecords"].includes(path) || path !== args.path) return null;
+    if (!["/h5/energydetail", "/h5/chargerecords"].includes(path) || path !== args.path) return null;
     const date = document.querySelector(".bill-pill-bottom");
     if (op === "back") return click(document.querySelector(".van-nav-bar__left"));
     if (op === "calendar" && !all(".van-loading").some(visible)) return click(date);
@@ -65,12 +65,7 @@
     if (!period || (args.period && period !== args.period)) return null;
     const rows = [];
     const lines = document.body.innerText.split("\n").map(s => s.trim()).filter(Boolean);
-    if (path === "/h5/bill") {
-        for (const name of ["期初表码", "期末表码", "倍率", "月电量", "用电金额"]) {
-            const val = text(find(name)?.nextElementSibling);
-            if (/\d/.test(val)) rows.push([name, val]);
-        }
-    } else if (path === "/h5/energydetail") {
+    if (path === "/h5/energydetail") {
         for (let i = 0; i + 2 < lines.length; i++) {
             if (/^\d{8}$/.test(lines[i]) && lines[i+1] !== "--")
                 rows.push([lines[i].slice(4,6)+"-"+lines[i].slice(6), lines[i+1]+" 度", lines[i+2] === "--" ? "—" : "¥"+lines[i+2]]);

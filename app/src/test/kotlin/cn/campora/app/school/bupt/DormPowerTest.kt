@@ -53,7 +53,21 @@ class DormPowerTest {
 
     @Test fun periodNavigationCrossesYear() {
         assertEquals("2025-12", PowerRecord.DAILY.shift("2026-01", -1))
-        assertEquals("2026-01", PowerRecord.MONTH.shift("2025-12", 1))
+        assertEquals("2026-01", PowerRecord.DAILY.shift("2025-12", 1))
         assertEquals("2025", PowerRecord.CREDIT.shift("2026", -1))
+    }
+
+    @Test fun parseDailyTrendPointsSortsAndFiltersInvalidRows() {
+        val points = parseDailyTrendPoints(
+            listOf(
+                listOf("12-26", "3.60 度", "¥1.76"),
+                listOf("12-24", "4.62 度", "¥2.25"),
+                listOf("12-25", "--", "—"),
+                listOf("12-23")
+            )
+        )
+        assertEquals(listOf("12-24", "12-26"), points.map { it.date })
+        assertEquals(4.62, points.first().kwh, 0.001)
+        assertEquals("¥2.25", points.first().costLabel)
     }
 }

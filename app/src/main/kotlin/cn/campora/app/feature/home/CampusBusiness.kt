@@ -45,7 +45,6 @@ internal data class CampusBusinessContext(
 internal object CampusBusinessPolicy {
     private fun baseRoute(route:String)=when {
         route.startsWith("course/") || route=="schedule/detail" -> "schedule"
-        route=="services/detail" -> "services"
         else -> route
     }
     fun visibleGroups(context:CampusBusinessContext):List<BusinessGroup> =
@@ -107,7 +106,6 @@ internal object CampusNavigationPolicy {
     // Links from content are independent full-screen pages, not bottom-tab selections.
     fun detailRoute(target:String)=when(target) {
         "schedule" -> "schedule/detail"
-        "services" -> "services/detail"
         else -> target
     }
     fun showsMainChrome(activeTab:String,route:String)=activeTab==route && route in tabRoots
