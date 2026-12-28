@@ -56,7 +56,7 @@ internal val destinations = listOf(
 )
 
 private val ClassicBarHeight = 60.dp
-private val ClassicActivePillColor = Color(0xFFECEAE3)
+private val ClassicActivePillColor = Color(0xFFE6F0ED)
 private val ClassicActiveInk = Color(0xFF0E4F43)
 private val ClassicMochiInk = Color(0xFF1C1C1E)
 private val ClassicInactiveInk = Color(0xFF86868B)
@@ -198,7 +198,7 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                                 label = "classicTabPill_${item.route}"
                             )
                             val pillBorderColor by animateColorAsState(
-                                targetValue = if (active) Color.Black.copy(alpha = 0.045f) else Color.Transparent,
+                                targetValue = if (active) Color(0xFF0E4F43).copy(alpha = 0.10f) else Color.Transparent,
                                 animationSpec = tween(180),
                                 label = "classicTabBorder_${item.route}"
                             )
@@ -241,7 +241,7 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                                         selected = active,
                                         color = iconTint,
                                         cutout = ClassicActivePillColor,
-                                        modifier = Modifier.size(22.dp),
+                                        modifier = Modifier.size(24.dp),
                                         trueCutout = true
                                     )
                                     AnimatedVisibility(

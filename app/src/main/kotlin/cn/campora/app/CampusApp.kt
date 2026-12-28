@@ -817,7 +817,7 @@ import cn.campora.app.school.*
                             }
                         }
                     }
-                    listOf("schedule/detail", "grades", "exams", "assignments", "rooms", "map", "bus").forEach { dailyRoute ->
+                    listOf("schedule/detail", "grades", "exams", "assignments", "rooms", "map", "bus", "electricity").forEach { dailyRoute ->
                         campusPage(dailyRoute) {
                             AcademicDestination(dailyRoute, business, data, reference,
                                 vm.schools, ::open, goLatest, downloadHandler.attachmentDownloadHandler)

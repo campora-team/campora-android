@@ -35,7 +35,7 @@ import java.time.format.DateTimeFormatter
 internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable internal fun HomeGlyph(icon: ImageVector) {
-    Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(24.dp))
+    Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(30.dp))
 }
 
 @Composable internal fun HomeSource(label: String) {
@@ -60,14 +60,11 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
     val left = Duration.between(now.toLocalTime(), lesson.end).seconds.coerceIn(0, duration)
     val ivory = Color(0xFFFAF8F2)
     val mint = Color(0xFF6EE7B7)
-    val heroShape = CampusShapes.heroCard
     val heroBrush = Brush.linearGradient(
         listOf(Color(0xFF0E4F43), Color(0xFF166556))
     )
     Column(
         Modifier.fillMaxWidth()
-            .campusShadow(CampusElevation.Content, CampusShapes.heroCardRadius, strength = 0.8f)
-            .clip(heroShape)
             .background(heroBrush)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)

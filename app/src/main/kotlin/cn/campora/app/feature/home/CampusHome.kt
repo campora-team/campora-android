@@ -297,7 +297,12 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                 val nextToday = if (feature.date == date) {
                     courses.firstOrNull { it.start > feature.start }
                 } else null
-                Box(itemMod.clip(CampusShapes.heroCard).campusClickable(role = Role.Button, onClick = { openLesson(feature) })) {
+                Box(
+                    itemMod
+                        .campusShadow(CampusElevation.Content, CampusShapes.heroCardRadius, strength = 0.8f)
+                        .clip(CampusShapes.heroCard)
+                        .campusClickable(role = Role.Button, onClick = { openLesson(feature) })
+                ) {
                     HomeLessonCard(feature, now, source = null, nextLesson = nextToday)
                 }
             } else {
@@ -327,19 +332,20 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
         if ((showDashboard && (showAssignments || showExams)) || (showAssignments && !supportsAcademic)) item(key = "home-counts") {
             HomeSurface(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec)) {
                 Row(
-                    Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 12.dp),
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (showAssignments) {
                         val pendingText = if (assignments == null) "—" else pending.toString()
                         Row(
                             Modifier.weight(1f)
+                                .fillMaxHeight()
                                 .campusClickable(role = Role.Button) { go("assignments") }
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                                .padding(horizontal = 12.dp, vertical = 15.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+                            horizontalArrangement = Arrangement.spacedBy(11.dp, Alignment.CenterHorizontally)
                         ) {
-                            Icon(ColorSettingsGlyphs.homework, null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
+                            Icon(ColorSettingsGlyphs.homework, null, tint = Color.Unspecified, modifier = Modifier.size(25.dp))
                             Column {
                                 Text(
                                     pendingText,
@@ -356,18 +362,19 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                         }
                     }
                     if (showAssignments && showExams) {
-                        Box(Modifier.width(0.5.dp).fillMaxHeight(0.72f).background(CampusPalette.divider(false)))
+                        Box(Modifier.width(0.5.dp).fillMaxHeight(0.56f).background(CampusPalette.divider(false)))
                     }
                     if (showExams) {
                         val examsText = if (exams == null || (examItems.isNotEmpty() && undated == examItems.size)) "—" else nextExamsCount.toString()
                         Row(
                             Modifier.weight(1f)
+                                .fillMaxHeight()
                                 .campusClickable(role = Role.Button) { go("exams") }
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                                .padding(horizontal = 12.dp, vertical = 15.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
+                            horizontalArrangement = Arrangement.spacedBy(11.dp, Alignment.CenterHorizontally)
                         ) {
-                            Icon(ColorSettingsGlyphs.academic, null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
+                            Icon(ColorSettingsGlyphs.exam, null, tint = Color.Unspecified, modifier = Modifier.size(25.dp))
                             Column {
                                 Text(
                                     examsText,
@@ -405,7 +412,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                                 rowItems.forEach { entry ->
                                     Column(
                                         Modifier.weight(1f)
-                                            .clip(RoundedCornerShape(16.dp))
+                                            .clip(RoundedCornerShape(12.dp))
                                             .campusClickable(role = Role.Button) { go(entry.route) }
                                             .padding(horizontal = 3.dp, vertical = 10.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,

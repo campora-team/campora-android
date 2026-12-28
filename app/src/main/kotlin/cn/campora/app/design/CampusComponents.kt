@@ -167,8 +167,8 @@ internal enum class CampusRowTrailing { NONE, CHEVRON, EXTERNAL }
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            Box(Modifier.size(CampusSpacing.listIconSize), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = iconTint ?: ink, modifier = Modifier.size(22.dp))
+            Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = iconTint ?: ink, modifier = Modifier.size(25.dp))
             }
             Spacer(Modifier.width(CampusSpacing.listIconGap))
         }
@@ -309,9 +309,10 @@ internal enum class CampusButtonStyle { PRIMARY, SECONDARY, GHOST_OUTLINED }
     onSelect: (T) -> Unit
 ) {
     val dark = LocalCampusDark.current
-    val trackColor = CampusPalette.control(dark)
-    val thumbColor = CampusPalette.card(dark)
-    val ink = CampusPalette.ink(dark)
+    val trackColor = CampusPalette.lightSelected
+    val thumbColor = CampusPalette.lightAccentContainer
+    val thumbBorder = CampusPalette.lightAccent.copy(alpha = 0.12f)
+    val accentInk = CampusPalette.lightAccent
     val muted = CampusPalette.muted(dark)
     val stroke = CampusPalette.cardBorder(dark)
     Row(
@@ -331,6 +332,7 @@ internal enum class CampusButtonStyle { PRIMARY, SECONDARY, GHOST_OUTLINED }
                     .heightIn(min = (height - 6.dp).coerceAtLeast(24.dp))
                     .clip(CampusShapes.pill)
                     .background(if (isSelected) thumbColor else Color.Transparent)
+                    .then(if (isSelected) Modifier.border(0.6.dp, thumbBorder, CampusShapes.pill) else Modifier)
                     .campusClickable(enabled = enabled, role = Role.Tab) {
                         if (!isSelected) onSelect(value)
                     }
@@ -345,7 +347,7 @@ internal enum class CampusButtonStyle { PRIMARY, SECONDARY, GHOST_OUTLINED }
                     ),
                     color = when {
                         !enabled -> CampusPalette.disabled(dark)
-                        isSelected -> ink
+                        isSelected -> accentInk
                         else -> muted
                     },
                     maxLines = 1,

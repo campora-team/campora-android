@@ -65,7 +65,7 @@ class AppIconTest {
 
         // All UI control icons live in res/ui/xml as custom <glyph> XML (packaged in APK res/, non-previewable as images).
         val uiGlyphs = assertPrefixes("res/ui/xml", "ui_ic_")
-        assertEquals(54, uiGlyphs.size)
+        assertEquals(61, uiGlyphs.size)
         assertFalse(uiGlyphs.any { it.name == "ui_ic_settings_exchange.xml" })
         val allowedPathCommands = Regex("[MLHVQCZmlhvqcz\\d\\s.+\\-eE,]+")
         uiGlyphs.forEach { file ->

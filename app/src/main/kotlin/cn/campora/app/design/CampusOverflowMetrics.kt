@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.sp
 import cn.campora.app.data.*
 
 internal object CampusOverflowMetrics {
-    val iconSize=24.dp
+    val iconSize=25.dp
     val iconGap=16.dp
     val horizontal=24.dp
     val edge=8.dp
