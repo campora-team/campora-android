@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.campora.app.data.*
 import cn.campora.app.design.*
-import cn.campora.app.feature.home.CacheNotice
 import cn.campora.app.feature.home.Page
 import cn.campora.app.school.api.*
 import org.json.JSONObject
@@ -47,10 +46,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 private val GradePine = Color(0xFF0E4F43)
-private val GradePineEnd = Color(0xFF166556)
 private val GradeJadeSoft = Color(0xFFE6F0ED)
 private val GradeHairline = Color(0x141C1C1E)
-private val GradeHeroInk = Color(0xFFFAF8F2)
 
 internal enum class GradeScoreTone { EXCELLENT, NORMAL, FAIL, PENDING }
 
@@ -208,8 +205,7 @@ internal fun GradesPage(
     data: JSONObject,
     mobile: MobileAcademicState,
     repo: AcademicProvider,
-    campus: String,
-    open: (String) -> Unit
+    campus: String
 ) {
     val snapshot = data.optJSONObject("gradeSnapshot")
     val cachedTerms = snapshot?.optJSONArray("terms").objects()
@@ -242,7 +238,7 @@ internal fun GradesPage(
     val natures = remember(items) { items.map { it.nature }.filter { it.isNotBlank() }.distinct() }
 
     val termKey = report?.text("id").orEmpty()
-    var natureFilter by rememberSaveable(termKey) { mutableStateOf("") }
+    var natureFilter by rememberSaveable(termKey, natures) { mutableStateOf("") }
     var sortModeName by rememberSaveable(termKey) { mutableStateOf(GradeSortMode.DEFAULT.name) }
     val sortMode = remember(sortModeName) {
         runCatching { GradeSortMode.valueOf(sortModeName) }.getOrDefault(GradeSortMode.DEFAULT)
@@ -251,38 +247,44 @@ internal fun GradesPage(
         GradesLogic.filterAndSort(items, natureFilter, sortMode)
     }
 
-    var selectedCourse by remember { mutableStateOf<GradeCourseItem?>(null) }
+    var selectedCourse by remember(report) { mutableStateOf<GradeCourseItem?>(null) }
     val dark = LocalCampusDark.current
 
-    Page(verticalSpacing = CampusSpacing.cardGap) {
-        item(key = "grades-controls") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (online) {
-                    AcademicTermPicker(
-                        terms = mobile.terms + cachedTerms.map { it.text("id") },
-                        selected = selected,
-                        busy = mobile.busy,
-                        currentTermHint = mobile.currentGradeTerm.ifBlank { snapshot?.text("currentTerm").orEmpty() }
-                    ) { repo.query(MobileQuery.GRADES, it, campus) }
-                    AcademicRefreshStatus(mobile, MobileQuery.GRADES) {
-                        repo.query(MobileQuery.GRADES, selected, campus)
+    Page {
+        if (online || cachedTerms.isNotEmpty()) {
+            item(key = "grades-controls") {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        val saved = cachedTerms.map { it.text("id") }
+                        AcademicTermPicker(
+                            terms = if (online) mobile.terms + saved else saved,
+                            selected = if (online) selected else termKey,
+                            busy = online && mobile.busy,
+                            includeCurrent = online,
+                            currentTermHint = mobile.currentGradeTerm.ifBlank { snapshot?.text("currentTerm").orEmpty() }
+                        ) {
+                            if (online) repo.query(MobileQuery.GRADES, it, campus) else offlineSelected = it
+                        }
                     }
-                } else if (cachedTerms.isNotEmpty()) {
-                    AcademicTermPicker(
-                        terms = cachedTerms.map { it.text("id") },
-                        selected = termKey,
-                        busy = false,
-                        includeCurrent = false
-                    ) { offlineSelected = it }
+                    if (online) {
+                        CampusRefreshButton(
+                            busy = MobileQuery.GRADES in mobile.activeQueries,
+                            enabled = !mobile.busy,
+                            contentDescription = "刷新成绩",
+                            onClick = { repo.query(MobileQuery.GRADES, selected, campus) }
+                        )
+                    }
                 }
-                CacheNotice(if (report == null) null else snapshot, "grades", open)
             }
         }
 
         if (report != null) {
-            item(key = "grades-hero") {
-                GradeHeroCard(
-                    termId = termKey.ifBlank { "当前学期" },
+            item(key = "grades-summary") {
+                GradeSummaryCard(
                     officialGpa = report.text("gpa").ifBlank { "未提供" },
                     summary = summary
                 )
@@ -346,6 +348,22 @@ internal fun GradesPage(
                 }
             }
         }
+
+        item(key = "grades-footer") {
+            val sourceData = if (report == null) null else live ?: snapshot
+            AcademicFooterNote(
+                source = when {
+                    report == null -> "成绩查询"
+                    live != null -> "学校移动教务"
+                    else -> "本地缓存"
+                },
+                detail = termKey,
+                fetchedAt = sourceData?.text("fetchedAt").orEmpty(),
+                statusPrefix = if (online && MobileQuery.GRADES in mobile.failedQueries) "最近一次刷新失败 · " else "",
+                disclaimer = "成绩与学分仅供参考，请以学校官方教务系统为准。",
+                color = CampusPalette.muted(dark)
+            )
+        }
     }
 
     selectedCourse?.let { course ->
@@ -359,71 +377,42 @@ internal fun GradesPage(
 }
 
 @Composable
-private fun GradeHeroCard(
-    termId: String,
+private fun GradeSummaryCard(
     officialGpa: String,
     summary: GradeTermSummary
 ) {
     Column(
-        Modifier
-            .fillMaxWidth()
-            .campusShadow(CampusElevation.Content, CampusShapes.heroCardRadius, strength = 0.8f)
-            .clip(CampusShapes.heroCard)
-            .background(Brush.linearGradient(listOf(GradePine, GradePineEnd)))
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxWidth()
+            .clip(CampusShapes.contentCard)
+            .background(CampusPalette.card(LocalCampusDark.current))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("学期 GPA", Modifier.weight(1f), style = CampusTypography.listTitleMedium)
             Text(
-                "学期 GPA",
-                style = CampusTypography.caption.copy(fontWeight = FontWeight.Medium),
-                color = GradeHeroInk.copy(alpha = 0.82f)
-            )
-            Text(
-                termId,
-                style = CampusTypography.badge.copy(fontFeatureSettings = "tnum"),
-                color = GradeHeroInk.copy(alpha = 0.9f),
-                modifier = Modifier
-                    .clip(CampusShapes.pill)
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .padding(horizontal = 10.dp, vertical = 3.dp)
+                officialGpa,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-
-        Text(
-            officialGpa,
-            style = MaterialTheme.typography.displaySmall.copy(
-                fontSize = 38.sp,
-                lineHeight = 42.sp,
-                fontWeight = FontWeight.Bold,
-                fontFeatureSettings = "tnum"
-            ),
-            color = GradeHeroInk,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        Box(Modifier.fillMaxWidth().height(0.8.dp).background(Color.White.copy(alpha = 0.18f)))
-
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            HeroMetricCell(
+        CampusDivider(startIndent = 0.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GradeMetricCell(
                 label = "总学分",
                 value = if (summary.totalCredits > 0.0) GradesLogic.formatCredit(summary.totalCredits) else "—",
                 modifier = Modifier.weight(1f)
             )
-            HeroMetricCell(
+            GradeMetricCell(
                 label = "课程门数",
                 value = summary.courseCount.toString(),
                 modifier = Modifier.weight(1f)
             )
-            HeroMetricCell(
+            GradeMetricCell(
                 label = "加权均分",
                 value = summary.weightedAverage?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
                 modifier = Modifier.weight(1f)
@@ -433,12 +422,12 @@ private fun GradeHeroCard(
 }
 
 @Composable
-private fun HeroMetricCell(label: String, value: String, modifier: Modifier = Modifier) {
+private fun GradeMetricCell(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             label,
             style = CampusTypography.badge,
-            color = GradeHeroInk.copy(alpha = 0.72f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             value,
@@ -446,7 +435,7 @@ private fun HeroMetricCell(label: String, value: String, modifier: Modifier = Mo
                 fontWeight = FontWeight.SemiBold,
                 fontFeatureSettings = "tnum"
             ),
-            color = GradeHeroInk,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1
         )
     }
@@ -467,8 +456,7 @@ private fun GradeTrendChartCard(
         Modifier
             .fillMaxWidth()
             .clip(CampusShapes.contentCard)
-            .background(Color.White)
-            .border(0.6.dp, GradeHairline, CampusShapes.contentCard)
+            .background(CampusPalette.card(LocalCampusDark.current))
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

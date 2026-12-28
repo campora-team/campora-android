@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PersonalManagementNavigationTest {
+    @Test fun localRecordsOpenDirectlyForEitherSchool() {
+        for (id in listOf("bupt", "tust")) {
+            val section = PersonalManagementNavigation.section("my/local", id)!!
+            assertEquals(listOf("本地信息"), PersonalManagementNavigation.initialStack(section))
+            assertTrue(PersonalManagementNavigation.isSchoolPage(section))
+        }
+        assertEquals("选择学校", PersonalManagementNavigation.section("my/local", "none"))
+    }
+
     @Test fun schoolEntryAndAccountHaveIndependentRoots() {
         assertEquals(listOf("学校"),PersonalManagementNavigation.initialStack(PersonalManagementNavigation.section("my/school","bupt")!!))
         assertEquals(listOf("选择学校"),PersonalManagementNavigation.initialStack(PersonalManagementNavigation.section("my/school","none")!!))
