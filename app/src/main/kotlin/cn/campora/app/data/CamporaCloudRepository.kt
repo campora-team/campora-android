@@ -1,5 +1,6 @@
 package cn.campora.app.data
 
+import androidx.core.content.edit
 import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,7 @@ internal class CamporaCloudRepository(
                     dismissedNoticeIds = finalIds
                 )
                 if (hasFetched && finalIds != saved) {
-                    prefs?.edit()?.putStringSet("dismissed_notice_ids", finalIds)?.apply()
+                    prefs?.edit { putStringSet("dismissed_notice_ids", finalIds) }
                 }
             }
         }
@@ -79,11 +80,12 @@ internal class CamporaCloudRepository(
                 if (appContext != null) {
                     val encoded = encodeNotices(items)
                     scope.launch(Dispatchers.IO) {
-                        val editor = prefs?.edit()?.putString("cached_notices_json", encoded)
-                        if (prefsLoaded && nextDismissed != cur.dismissedNoticeIds) {
-                            editor?.putStringSet("dismissed_notice_ids", nextDismissed)
+                        prefs?.edit {
+                            putString("cached_notices_json", encoded)
+                            if (prefsLoaded && nextDismissed != cur.dismissedNoticeIds) {
+                                putStringSet("dismissed_notice_ids", nextDismissed)
+                            }
                         }
-                        editor?.apply()
                     }
                 }
             }
@@ -120,7 +122,7 @@ internal class CamporaCloudRepository(
         _state.value = _state.value.copy(dismissedNoticeIds = next)
         if (appContext != null) {
             scope.launch(Dispatchers.IO) {
-                prefs?.edit()?.putStringSet("dismissed_notice_ids", next)?.apply()
+                prefs?.edit { putStringSet("dismissed_notice_ids", next) }
             }
         }
     }

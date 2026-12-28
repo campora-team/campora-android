@@ -48,22 +48,16 @@ internal object CampusBusinessPolicy {
         else -> route
     }
     fun visibleGroups(context:CampusBusinessContext):List<BusinessGroup> =
-        if(!context.ready) emptyList() else BusinessNavigation.groups.mapNotNull { group ->
-            val entries=group.entries.filter { entry ->
-                val kind=context.provider.capabilities[entry.route]
-                kind != null
-            }
-            if(entries.isEmpty()) null else group.copy(entries=entries)
-        }
+        if(!context.ready) emptyList() else BusinessNavigation.groupsFor(context.provider)
     fun gate(context:CampusBusinessContext,route:String):AccessGate {
         val key=baseRoute(route)
         if(key in setOf("home","services","my")) return AccessGate.OPEN
         if(!context.ready) return AccessGate.LOADING
         if(context.stage==CampusStage.NO_SCHOOL) return AccessGate.SELECT_SCHOOL
-        if(key.startsWith("school_web/")) return if(key in context.provider.webRoutes) AccessGate.OPEN else AccessGate.UNSUPPORTED
+        if(key.startsWith("school_web/")) return if(context.provider.services.webRoot(key) != null) AccessGate.OPEN else AccessGate.UNSUPPORTED
         val group=BusinessNavigation.groups.firstOrNull { it.route==key }
         if(group!=null) return if(visibleGroups(context).any { it.route==key }) AccessGate.OPEN else AccessGate.UNSUPPORTED
-        if(key in setOf("rooms","map","bus") && context.provider.capabilities.containsKey(key) && context.campus.isBlank())
+        if(context.provider.services.byRoute[key]?.requiresCampus == true && context.campus.isBlank())
             return AccessGate.SELECT_CAMPUS
         return when(context.provider.capabilities[key]) {
             ServiceKind.PUBLIC -> AccessGate.OPEN
@@ -73,7 +67,8 @@ internal object CampusBusinessPolicy {
             }
             ServiceKind.ACADEMIC -> when {
                 context.identity==null -> AccessGate.VERIFY_IDENTITY
-                key == "rooms" && context.mobile.savedPassword && context.mobile.account == context.identity.studentId -> AccessGate.OPEN
+                context.provider.services.byRoute[key]?.allowsSavedAcademicLogin == true &&
+                    context.mobile.savedPassword && context.mobile.account == context.identity.studentId -> AccessGate.OPEN
                 !context.mobile.connected && !context.mobile.hasResult(key, context.campus) -> AccessGate.CONNECT_ACADEMIC
                 else -> AccessGate.OPEN
             }
@@ -109,7 +104,7 @@ internal object CampusNavigationPolicy {
         else -> target
     }
     fun showsMainChrome(activeTab:String,route:String)=activeTab==route && route in tabRoots
-    fun shouldPush(current:String,target:String)=current!=target && BusinessNavigation.isInternal(target)
+    fun shouldPush(current:String,target:String,provider:SchoolProvider? = null)=current!=target && BusinessNavigation.isInternal(target,provider)
     fun backTab(current:String)=if(current=="home") null else "home"
     fun requiresReset(previous:Pair<String,String?>,next:Pair<String,String?>):Boolean =
         previous.first!=next.first ||

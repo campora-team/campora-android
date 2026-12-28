@@ -70,7 +70,7 @@ internal class UserImportNewsAdapter(
                         "页面访问失败（HTTP ${resp.code}），请尝试直接粘贴正文"
                     )
                 }
-                val bytes = resp.body?.bytes() ?: ByteArray(0)
+                val bytes = resp.body.bytes()
                 if (bytes.size > MAX_HTML_BYTES) {
                     throw CampusNewsSourceException(
                         CampusNewsAvailability.FETCH_FAILED,

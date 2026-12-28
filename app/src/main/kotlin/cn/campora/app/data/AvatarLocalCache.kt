@@ -1,5 +1,6 @@
 package cn.campora.app.data
 
+import androidx.core.content.edit
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,7 +51,7 @@ internal object AvatarLocalCache {
             val req = Request.Builder().url(clean).build()
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@withContext cachedFileFor(context, clean)
-                val body = resp.body ?: return@withContext cachedFileFor(context, clean)
+                val body = resp.body
                 if (body.contentLength() > MAX_BYTES) return@withContext null
                 val bytes = body.bytes()
                 if (bytes.isEmpty() || bytes.size > MAX_BYTES) return@withContext null
@@ -63,7 +64,7 @@ internal object AvatarLocalCache {
                     tmp.delete()
                 }
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().putString(KEY_URL, clean).apply()
+                    .edit { putString(KEY_URL, clean) }
                 target
             }
         }.getOrElse { cachedFileFor(context, clean) }
@@ -71,6 +72,6 @@ internal object AvatarLocalCache {
 
     fun clear(context: Context) {
         runCatching { file(context).delete() }
-        runCatching { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply() }
+        runCatching { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { clear() } }
     }
 }

@@ -1,5 +1,6 @@
 package cn.campora.app.data
 
+import androidx.core.content.edit
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
@@ -85,7 +86,7 @@ internal class KeyStoreAesGcmVault(
         if (encoded.isNullOrBlank()) return null
         val sep = encoded.indexOf(':')
         if (sep <= 0) {
-            prefKeyToRemove?.let { prefs.edit().remove(it).apply() }
+            prefKeyToRemove?.let { prefs.edit { remove(it) } }
             return null
         }
         return try {
@@ -100,7 +101,7 @@ internal class KeyStoreAesGcmVault(
                 deleteKeyEntry()
                 recordVaultClearedNotice()
             }
-            prefKeyToRemove?.let { prefs.edit().remove(it).apply() }
+            prefKeyToRemove?.let { prefs.edit { remove(it) } }
             null
         }
     }
@@ -110,15 +111,15 @@ internal class KeyStoreAesGcmVault(
 
     fun writeString(key: String, value: String, aad: ByteArray? = null) {
         val cipherText = encrypt(value, aad)
-        prefs.edit().putString(key, cipherText).apply()
+        prefs.edit { putString(key, cipherText) }
     }
 
     fun remove(key: String) {
-        prefs.edit().remove(key).apply()
+        prefs.edit { remove(key) }
     }
 
     fun clearAll() {
-        prefs.edit().clear().apply()
+        prefs.edit { clear() }
         deleteKeyEntry()
     }
 

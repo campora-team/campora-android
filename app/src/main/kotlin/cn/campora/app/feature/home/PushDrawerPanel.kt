@@ -61,6 +61,7 @@ internal fun PushDrawerPanel(
     profile: QqProfile?,
     business: CampusBusinessContext,
     dark: Boolean,
+    modifier: Modifier = Modifier,
     hasUnreadNotices: Boolean = false,
     hasUnreadInbox: Boolean = false,
     onOpenProfile: () -> Unit,
@@ -69,7 +70,6 @@ internal fun PushDrawerPanel(
     onOpenPersonalization: () -> Unit,
     onOpenHelpFeedback: () -> Unit,
     onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
     activeRing: AvatarRingItem? = null,
     nameplateSlot: (@Composable () -> Unit)? = null
 ) {
@@ -273,49 +273,6 @@ private fun DrawerActionRow(
                     .clip(CircleShape)
                     .background(CampusPalette.danger(LocalCampusDark.current))
             )
-        }
-    }
-}
-
-@Composable
-private fun DrawerThemeIcon(isDark: Boolean, isSystem: Boolean, color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val u = size.minDimension / 24f
-        val stroke = Stroke(width = 1.9f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        if (isSystem) {
-            // Distinct half-filled contrast circle representing "Follow System"
-            drawCircle(color, radius = 8.4f * u, center = Offset(12f * u, 12f * u), style = stroke)
-            drawArc(
-                color = color,
-                startAngle = 90f,
-                sweepAngle = 180f,
-                useCenter = true,
-                topLeft = Offset(3.6f * u, 3.6f * u),
-                size = androidx.compose.ui.geometry.Size(16.8f * u, 16.8f * u)
-            )
-        } else if (isDark) {
-            // Crescent moon
-            val moon = Path().apply {
-                moveTo(19.5f * u, 14.5f * u)
-                cubicTo(14.5f * u, 16.5f * u, 9.5f * u, 11.5f * u, 11.5f * u, 4.5f * u)
-                cubicTo(6.8f * u, 5.2f * u, 3.8f * u, 9.6f * u, 4.5f * u, 14.3f * u)
-                cubicTo(5.2f * u, 19.0f * u, 9.6f * u, 21.8f * u, 14.3f * u, 20.8f * u)
-                cubicTo(16.8f * u, 20.2f * u, 18.8f * u, 17.8f * u, 19.5f * u, 14.5f * u)
-                close()
-            }
-            drawPath(moon, color, style = stroke)
-        } else {
-            // Minimal sun
-            drawCircle(color, radius = 4.4f * u, center = Offset(12f * u, 12f * u), style = stroke)
-            val dirs = listOf(0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0)
-            dirs.forEach { deg ->
-                val rad = Math.toRadians(deg)
-                val sx = (12f + kotlin.math.cos(rad).toFloat() * 7.6f) * u
-                val sy = (12f + kotlin.math.sin(rad).toFloat() * 7.6f) * u
-                val ex = (12f + kotlin.math.cos(rad).toFloat() * 9.8f) * u
-                val ey = (12f + kotlin.math.sin(rad).toFloat() * 9.8f) * u
-                drawLine(color, Offset(sx, sy), Offset(ex, ey), strokeWidth = 1.9f * u, cap = StrokeCap.Round)
-            }
         }
     }
 }

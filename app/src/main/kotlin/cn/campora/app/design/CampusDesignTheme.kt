@@ -1,5 +1,6 @@
 package cn.campora.app.design
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -33,7 +34,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -115,50 +116,10 @@ internal fun glassBarColors(dark: Boolean = false): GlassColors = defaultGlassCo
     secondaryContent = CampusPalette.lightMuted
 )
 
-/**
- * Pure scroll-delta accumulator driving iOS 26-style bottom bar minimization.
- * Content scrolling down yields negative [consumedY]; scrolling up yields positive [consumedY].
- */
-internal class GlassBarScrollReducer(
-    private val collapseThresholdPx: Float,
-    private val expandThresholdPx: Float
-) {
-    var compact: Boolean = false
-        private set
-    private var downwardAccum = 0f
-    private var upwardAccum = 0f
-
-    fun onPostScroll(consumedY: Float): Boolean {
-        if (consumedY < -0.5f) {
-            upwardAccum = 0f
-            downwardAccum += -consumedY
-            if (!compact && downwardAccum >= collapseThresholdPx) {
-                compact = true
-                downwardAccum = 0f
-            }
-        } else if (consumedY > 0.5f) {
-            downwardAccum = 0f
-            upwardAccum += consumedY
-            if (compact && upwardAccum >= expandThresholdPx) {
-                compact = false
-                upwardAccum = 0f
-            }
-        }
-        return compact
-    }
-
-    fun expand(): Boolean {
-        compact = false
-        downwardAccum = 0f
-        upwardAccum = 0f
-        return false
-    }
-}
-
 /** Mochi Sprite mascot icon for the AI assistant entry button, with live eye-gaze tracking and expressive micro-animations. */
 @Composable internal fun AiSparkleIcon(
     color: Color,
-    modifier: Modifier = Modifier.size(24.dp),
+    modifier: Modifier = Modifier,
     gazeEnabled: Boolean = false,
     thinking: Boolean = false,
     happyTrigger: Int = 0,
@@ -285,9 +246,9 @@ internal class GlassBarScrollReducer(
     )
 
     val canvasModifier = if (gazeEnabled) {
-        modifier.onGloballyPositioned { iconCenterRoot = it.boundsInRoot().center }
+        modifier.size(24.dp).onGloballyPositioned { iconCenterRoot = it.boundsInRoot().center }
     } else {
-        modifier
+        modifier.size(24.dp)
     }
 
     val showHappy = happy || isHappyBurst
@@ -338,34 +299,6 @@ internal class GlassBarScrollReducer(
     }
 }
 
-/** Floating circular AI entry button used on Home when Classic bottom bar is active. */
-@Composable internal fun CampusClassicAiFab(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val dark = LocalCampusDark.current
-    val fill = CampusPalette.card(dark)
-    val border = CampusPalette.cardBorder(dark)
-    val ink = CampusPalette.ink(dark)
-    val source = rememberCampusPressSource()
-    val pressed by source.collectIsPressedAsState()
-    val overlay = if (dark) Color.White else Color.Black
-    Box(
-        modifier
-            .size(52.dp)
-            .then(if (!dark) Modifier.campusShadow(CampusElevation.Content, 26.dp, strength = 0.85f) else Modifier)
-            .clip(CircleShape)
-            .background(fill)
-            .then(if (border.alpha > 0f) Modifier.border(0.5.dp, border, CircleShape) else Modifier)
-            .background(overlay.copy(alpha = if (pressed) 0.10f else 0f))
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "AI 助手" },
-        contentAlignment = Alignment.Center
-    ) {
-        AiSparkleIcon(color = ink, modifier = Modifier.size(38.dp), gazeEnabled = true)
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun CampusGlasmioBottomBar(
     route: String,
@@ -390,7 +323,7 @@ internal class GlassBarScrollReducer(
         animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f),
         label = "glassBarCompact"
     )
-    val isWide = LocalConfiguration.current.screenWidthDp >= 600
+    val isWide = LocalWindowInfo.current.containerSize.width >= with(LocalDensity.current) { 600.dp.roundToPx() }
     val barStyle = if (isWide) GlasmioNavigationBarStyle.Horizontal else GlasmioNavigationBarStyle.Portrait
     val homeTab = ClassicTabVectors.get("home")
     val scheduleTab = ClassicTabVectors.get("schedule")

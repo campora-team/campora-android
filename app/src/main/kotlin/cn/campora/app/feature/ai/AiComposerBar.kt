@@ -59,8 +59,8 @@ internal fun AiComposerBar(
     onAttachClick: () -> Unit,
     onPreviewAttachment: () -> Unit,
     onClearAttachment: () -> Unit,
-    onInputFocused: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onInputFocused: () -> Unit = {}
 ) {
     val dark = LocalCampusDark.current
     val ink = CampusPalette.ink(dark)

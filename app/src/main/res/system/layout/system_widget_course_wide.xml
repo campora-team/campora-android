@@ -42,7 +42,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="下一节课"
+                android:text="@string/system_widget_course_next"
                 android:textColor="#FF1F8E56"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -59,7 +59,7 @@
                     android:id="@+id/widget_countdown_prefix"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="距上课"
+                    android:text="@string/system_widget_course_countdown"
                     android:textColor="#FF1F8E56"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -94,7 +94,7 @@
             android:ellipsize="end"
             android:gravity="center_vertical|start"
             android:maxLines="2"
-            android:text="点击连接教务"
+            android:text="@string/system_widget_course_connect"
             android:textColor="#FF1C1C1E"
             android:textSize="21sp"
             android:textStyle="bold" />
@@ -120,37 +120,24 @@
                 android:layout_marginStart="5dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="同步课表后自动显示"
+                android:text="@string/system_widget_course_sync"
                 android:textColor="#FF6E6E73"
                 android:textSize="13sp" />
 
-            <LinearLayout
-                android:id="@+id/widget_room_group"
+            <TextView
+                android:id="@+id/widget_room"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
                 android:layout_weight="1"
+                android:drawableStart="@drawable/system_widget_ic_location"
+                android:drawablePadding="5dp"
+                android:ellipsize="end"
                 android:gravity="center_vertical|start"
-                android:orientation="horizontal"
-                android:visibility="gone">
-
-                <ImageView
-                    android:id="@+id/widget_room_icon"
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/system_widget_ic_location" />
-
-                <TextView
-                    android:id="@+id/widget_room"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="#FF6E6E73"
-                    android:textSize="13sp" />
-            </LinearLayout>
+                android:maxLines="1"
+                android:textColor="#FF6E6E73"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
             <FrameLayout
                 android:id="@+id/widget_room_pill"

@@ -46,6 +46,7 @@ import cn.campora.app.school.SchoolConfirmationCard
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun CampusDownloadsPage(
     repo: CampusDownloadsRepository,
+    attachmentHint: String,
     active: Boolean,
     showHeaderButtons: Boolean = true,
     onRequestClearAll: (() -> Unit)? = null,
@@ -89,7 +90,7 @@ import cn.campora.app.school.SchoolConfirmationCard
                     item(key = "downloads-empty") {
                         CampusEmptyState(
                             title = "暂无下载内容",
-                            subtitle = "在教学云、校园通知或作业中点击附件即可直接下载",
+                            subtitle = attachmentHint,
                             icon = SettingsGlyphs.download,
                             modifier = Modifier.padding(top = 64.dp)
                         )

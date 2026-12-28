@@ -1,5 +1,6 @@
 package cn.campora.app.data
 
+import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
@@ -398,7 +399,7 @@ internal class CampusDownloadsRepository(
         updateItems { list -> list.filterNot { it.id == id } }
         if (removed != null && removed.contentUri.isNotBlank()) {
             scope.launch(Dispatchers.IO) {
-                runCatching { context.contentResolver.delete(Uri.parse(removed.contentUri), null, null) }
+                runCatching { context.contentResolver.delete(removed.contentUri.toUri(), null, null) }
             }
         }
     }
@@ -410,7 +411,7 @@ internal class CampusDownloadsRepository(
         scope.launch(Dispatchers.IO) {
             old.forEach { item ->
                 if (item.contentUri.isNotBlank()) {
-                    runCatching { context.contentResolver.delete(Uri.parse(item.contentUri), null, null) }
+                    runCatching { context.contentResolver.delete(item.contentUri.toUri(), null, null) }
                 }
             }
         }
@@ -418,7 +419,7 @@ internal class CampusDownloadsRepository(
 
     fun openItem(activityContext: Context, item: CampusDownloadItem) {
         if (item.status != DownloadStatus.COMPLETED || item.contentUri.isBlank()) return
-        val uri = runCatching { Uri.parse(item.contentUri) }.getOrNull() ?: return
+        val uri = runCatching { item.contentUri.toUri() }.getOrNull() ?: return
         val mime = CampusDownloadRules.resolveMimeType(item.fileName, item.mimeType)
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, mime)
@@ -436,7 +437,7 @@ internal class CampusDownloadsRepository(
 
     fun shareItem(activityContext: Context, item: CampusDownloadItem) {
         if (item.status != DownloadStatus.COMPLETED || item.contentUri.isBlank()) return
-        val uri = runCatching { Uri.parse(item.contentUri) }.getOrNull() ?: return
+        val uri = runCatching { item.contentUri.toUri() }.getOrNull() ?: return
         val mime = CampusDownloadRules.resolveMimeType(item.fileName, item.mimeType)
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = mime
@@ -462,11 +463,11 @@ internal class CampusDownloadsRepository(
             try {
                 // Bounded manual redirects (max 5): forbid HTTPS->HTTP downgrade and strip Cookie/Referer cross-host.
                 var currentUrl = item.url
-                val initialHost = runCatching { android.net.Uri.parse(item.url).host?.lowercase() }.getOrNull()
+                val initialHost = runCatching { item.url.toUri().host?.lowercase() }.getOrNull()
                 var response: okhttp3.Response? = null
                 var hops = 0
                 while (true) {
-                    val parsed = runCatching { android.net.Uri.parse(currentUrl) }.getOrNull()
+                    val parsed = runCatching { currentUrl.toUri() }.getOrNull()
                         ?: throw IllegalStateException("下载地址无效")
                     val sameHost = parsed.host?.lowercase() == initialHost
                     val reqBuilder = Request.Builder().url(currentUrl)
@@ -506,7 +507,7 @@ internal class CampusDownloadsRepository(
                     if (!response.isSuccessful) {
                         throw IllegalStateException("服务器返回 HTTP ${response.code}")
                     }
-                    val body = response.body ?: throw IllegalStateException("响应内容为空")
+                    val body = response.body
                     val serverCd = response.header("Content-Disposition")
                     val serverMime = response.header("Content-Type")
                     val finalName = CampusDownloadRules.resolveDownloadFileName(

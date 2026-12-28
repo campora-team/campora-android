@@ -1,5 +1,11 @@
 package cn.campora.app.school.bupt
 
+import cn.campora.app.school.bupt.bus.Bus
+import cn.campora.app.school.bupt.electricity.DormElectricity
+import cn.campora.app.school.bupt.map.CampusMap
+import cn.campora.app.school.bupt.web.BuptWebSessionBridge
+import cn.campora.app.school.bupt.web.BuptWebViewerPage
+
 import androidx.compose.runtime.Composable
 import cn.campora.app.school.PersistedSsoCookie
 import cn.campora.app.school.SchoolSessionManager
@@ -9,11 +15,13 @@ import org.json.JSONObject
 
 internal object BuptPages : SchoolPages {
     override val assignmentUrl: (String) -> String = BuptWebSessionBridge::assignmentWebUrl
-    @Composable override fun ElectricityPage(open: (String) -> Unit) = DormElectricity(open)
-    @Composable override fun BusPage(reference: JSONObject, campus: String, open: (String) -> Unit) =
-        Bus(reference, campus, open)
-
-    @Composable override fun MapPage(reference: JSONObject, campus: String) = CampusMap(reference, campus)
+    @Composable override fun NativePage(route: String, reference: JSONObject, campus: String, open: (String) -> Unit) {
+        when (route) {
+            "electricity" -> DormElectricity(open)
+            "bus" -> Bus(reference, campus, open)
+            "map" -> CampusMap(reference, campus)
+        }
+    }
 
     @Composable override fun WebPage(
         route: String, schoolSsoCookies: List<PersistedSsoCookie>,
@@ -21,7 +29,7 @@ internal object BuptPages : SchoolPages {
         webDownloadHandler: (String) -> SchoolDownload, close: () -> Unit
     ) {
         when {
-            route == "school_web/notices" -> BuptWebViewerPage(
+            route == NOTICE_PAGE -> BuptWebViewerPage(
                 title = "北邮校园通知",
                 initialUrl = BuptWebSessionBridge.OFFICIAL_NOTICES_URL,
                 ssoCookies = schoolSsoCookies,
@@ -30,8 +38,8 @@ internal object BuptPages : SchoolPages {
                 onRenewPortal = session::renewPortal,
                 onClose = close
             )
-            route == "school_web/ucloud" || route.startsWith("school_web/ucloud/") -> {
-                val assignmentId = route.removePrefix("school_web/ucloud").removePrefix("/")
+            buptServices.webRoot(route) == ASSIGNMENT_PAGE -> {
+                val assignmentId = route.removePrefix(ASSIGNMENT_PAGE).removePrefix("/")
                     .let { android.net.Uri.decode(it) }
                 BuptWebViewerPage(
                     title = if (assignmentId.isBlank()) "教学云" else "教学云作业",
@@ -40,7 +48,7 @@ internal object BuptPages : SchoolPages {
                     onOpenExternal = open,
                     onDownload = webDownloadHandler("教学云"),
                     onRenewPortal = {
-                        session.renewTeachingCloudForWeb()
+                        session.renewLearningSessionForWeb()
                     },
                     allowUcloudInApp = true,
                     onClose = close

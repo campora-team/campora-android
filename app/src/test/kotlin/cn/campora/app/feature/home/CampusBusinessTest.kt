@@ -1,5 +1,7 @@
 package cn.campora.app.feature.home
 
+import cn.campora.app.school.api.AssignmentStatus
+
 import cn.campora.app.school.api.*
 
 import org.json.JSONObject
@@ -91,7 +93,7 @@ class CampusBusinessTest {
             account="123456",
             configured=true,
             courses=listOf(LearningCourse("10","数据结构","张老师")),
-            assignments=listOf(LearningAssignment("99","10","数据结构","第一次实验","2026-12-20 23:59","99")),
+            assignments=listOf(LearningAssignment("99","10","数据结构","第一次实验","2026-12-20 23:59",AssignmentStatus.PENDING)),
             fetchedAt="2026-12-15T20:00:00+08:00"
         )
         val withAssignments=CampusBusinessContext.resolve(CampusSchools.resolve("bupt"),"shahe",identity,false,"教学云会话已获取",live,syncedAssignments)

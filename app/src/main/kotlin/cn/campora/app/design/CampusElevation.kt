@@ -36,34 +36,8 @@ internal object CampusShadows {
     fun lobes(level:CampusElevation):List<ShadowLobe> = baselineLobes(level).map {
         ShadowLobe(it.extent*reachScale,it.y*reachScale,it.alpha*opacityScale)
     }
-    fun ringAlpha(distance:Float,extent:Float,peak:Float):Float =
-        (peak*exp(-.5f*(distance/(extent/2.5f))*(distance/(extent/2.5f)))).coerceIn(0f,.99f)
-    fun incrementalAlpha(previous:Float,target:Float):Float =
-        ((target-previous)/(1f-previous).coerceAtLeast(.001f)).coerceIn(0f,1f)
-}
-internal data class ShadowRing(val spread:Float,val y:Float,val alpha:Float)
-internal fun Density.campusShadowRings(level:CampusElevation,dark:Boolean,strength:Float=1f):List<ShadowRing> =
-    CampusShadows.lobes(level).flatMap { lobe ->
-        var previous=0f
-        (24 downTo 1).map { step ->
-            val d=lobe.extent*step/24f
-            val target=CampusShadows.ringAlpha(d,lobe.extent,lobe.alpha*strength*(if(dark) .42f else 1f))
-            val alpha=CampusShadows.incrementalAlpha(previous,target)
-            previous=target
-            ShadowRing(d.dp.toPx(),lobe.y.dp.toPx(),alpha)
-        }
-    }
-internal fun DrawScope.drawCampusRings(rings:List<ShadowRing>,origin:Offset,extent:Size,corner:Float) {
-    if(extent.width<=0f || extent.height<=0f) return
-    val r=corner.coerceAtMost(minOf(extent.width,extent.height)/2f)
-    rings.forEach { ring ->
-        drawRoundRect(Color.Black.copy(alpha=ring.alpha),
-            topLeft=origin+Offset(-ring.spread,-ring.spread+ring.y),
-            size=Size(extent.width+ring.spread*2,extent.height+ring.spread*2),
-            cornerRadius=CornerRadius(r+ring.spread))
-    }
-}
 
+}
 /** Draw before clip/background. No allocated full-screen bitmap or per-frame RenderEffect.
  *  Dark surfaces keep the same geometry but use lower black alpha; existing outlines
  *  and tonal surfaces supply depth on pure black.

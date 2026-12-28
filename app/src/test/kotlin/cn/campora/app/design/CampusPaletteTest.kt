@@ -67,7 +67,7 @@ class CampusPaletteTest {
         assertEquals(SettingsCapsule.largeHeight, SettingsCapsule.rowHeight(true))
     }
 
-    @Test fun themeColorsXmlContainsOnlyLightPaletteTokens() {
+    @Test fun lightPaletteMatchesReferenceAndWindowBackground() {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(File("src/main/res/theme/values/theme_colors.xml")).documentElement
         val nodes = doc.getElementsByTagName("color")
@@ -96,6 +96,23 @@ class CampusPaletteTest {
             "theme_light_on_accent_container" to hex(CampusPalette.lightOnAccentContainer),
             "theme_light_glass_nav_accent" to hex(CampusPalette.glassNavigationAccent(false))
         )
-        assertEquals(expected, xmlColors)
+        assertEquals(mapOf("theme_light_background" to hex(CampusPalette.lightBackground)), xmlColors)
+        assertEquals(mapOf(
+            "theme_light_background" to "#FFF5F4F0",
+            "theme_light_card" to "#FFFFFFFF",
+            "theme_light_panel" to "#FFFFFFFF",
+            "theme_light_control" to "#FFE8E6DF",
+            "theme_light_selected" to "#FFECEAE3",
+            "theme_light_ink" to "#FF1C1C1E",
+            "theme_light_muted" to "#FF6E6E73",
+            "theme_light_inactive_glyph" to "#FF86868B",
+            "theme_light_outline" to "#FFE6E4DD",
+            "theme_light_outline_strong" to "#FFC9C6BC",
+            "theme_light_accent" to "#FF0E4F43",
+            "theme_light_on_accent" to "#FFFFFFFF",
+            "theme_light_accent_container" to "#FFE6F0ED",
+            "theme_light_on_accent_container" to "#FF0E4F43",
+            "theme_light_glass_nav_accent" to "#FF007AFF"
+        ), expected)
     }
 }

@@ -35,13 +35,27 @@ internal data class LearningCourse(
     }
 }
 
+internal enum class AssignmentStatus(val label: String, val pending: Boolean = false) {
+    PENDING("未提交", true),
+    RETURNED("已驳回", true),
+    SUBMITTED("已提交"),
+    GRADED("已批改"),
+    UNKNOWN("状态未提供");
+
+    val done get() = this == SUBMITTED || this == GRADED
+
+    companion object {
+        fun parse(value: String): AssignmentStatus = entries.firstOrNull { it.name == value } ?: UNKNOWN
+    }
+}
+
 internal data class LearningAssignment(
     val id: String,
     val siteId: String,
     val course: String,
     val title: String,
     val due: String,
-    val status: String,
+    val status: AssignmentStatus,
     val chapter: String = "",
     val content: String = "",
     val resources: List<String> = emptyList(),
@@ -53,7 +67,7 @@ internal data class LearningAssignment(
         .put("course", course)
         .put("title", title)
         .put("due", due)
-        .put("status", status)
+        .put("status", status.name)
         .put("chapter", chapter)
         .put("content", content)
         .put("resources", JSONArray(resources))
@@ -82,7 +96,7 @@ internal data class LearningAssignment(
                 course = o.optString("course").trim(),
                 title = title,
                 due = o.optString("due").trim(),
-                status = o.optString("status").trim(),
+                status = AssignmentStatus.parse(o.optString("status")),
                 chapter = o.optString("chapter").trim(),
                 content = o.optString("content").trim(),
                 resources = resList,

@@ -1,9 +1,9 @@
 package cn.campora.app
 
+import androidx.core.graphics.drawable.toDrawable
 import android.animation.ValueAnimator
 import android.app.UiModeManager
 import android.view.ViewTreeObserver
-import android.graphics.drawable.ColorDrawable
 import androidx.core.view.ViewCompat
 import android.content.Intent
 import android.os.Bundle
@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
             if (savedDesign != null) {
                 val design = requireNotNull(savedDesign)
                 SideEffect {
-                    window.setBackgroundDrawable(ColorDrawable(CampusPalette.lightBackground.toArgb()))
+                    window.setBackgroundDrawable(CampusPalette.lightBackground.toArgb().toDrawable())
                 }
                 LaunchedEffect(Unit) {
                     val manager = getSystemService(UiModeManager::class.java)

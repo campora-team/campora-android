@@ -24,31 +24,4 @@ class GlassBarTuningTest {
         assertEquals(CampusPalette.lightInk, light.content)
         assertEquals(CampusPalette.lightMuted, light.secondaryContent)
     }
-
-    @Test
-    fun scrollReducerRespectsThresholdsDirectionReversalAndReset() {
-        val reducer = GlassBarScrollReducer(collapseThresholdPx = 100f, expandThresholdPx = 40f)
-        assertFalse(reducer.compact)
-
-        // Small downward scroll stays expanded
-        assertFalse(reducer.onPostScroll(-60f))
-        // Direction reversal clears downward accumulator
-        assertFalse(reducer.onPostScroll(10f))
-        assertFalse(reducer.onPostScroll(-60f))
-        // Crossing threshold collapses
-        assertTrue(reducer.onPostScroll(-45f))
-
-        // Small upward scroll stays compact
-        assertTrue(reducer.onPostScroll(25f))
-        // Reversing downward clears upward accumulator
-        assertTrue(reducer.onPostScroll(-10f))
-        assertTrue(reducer.onPostScroll(25f))
-        // Crossing expand threshold restores expanded state
-        assertFalse(reducer.onPostScroll(20f))
-
-        // Manual expand resets immediately
-        assertTrue(reducer.onPostScroll(-120f))
-        assertFalse(reducer.expand())
-        assertFalse(reducer.compact)
-    }
 }

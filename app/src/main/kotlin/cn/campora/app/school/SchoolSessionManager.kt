@@ -44,12 +44,13 @@ internal class SchoolSessionManager(
     ) { schoolGeneration }
     private val challenges = SchoolRegistry.challenges(app)
     private val challenge get() = challenges[selectedSchool.value.id]
+    private val platformName get() = SchoolProviders.resolve(selectedSchool.value.id).services.platform
     private val currentServices get() = services[selectedSchool.value.id]
     internal fun academicFor(schoolId: String): AcademicProvider? =
         services[schoolId]?.academic?.takeIf { selectedSchool.value.id == schoolId }
     internal suspend fun renewPortal(): Boolean =
         !_schoolBusy.value && _schoolSavedPassword.value && currentServices?.renewPortal() == true
-    internal suspend fun renewTeachingCloudForWeb(): Boolean {
+    internal suspend fun renewLearningSessionForWeb(): Boolean {
         if (_schoolBusy.value) return false
         val teaching = currentServices ?: return false
         val refreshed = teaching.ensureFreshSession(forceRefresh = true, rejectedAccessToken = teaching.currentSession?.access)
@@ -77,7 +78,6 @@ internal class SchoolSessionManager(
             val generation=schoolGeneration
             val restored=withContext(Dispatchers.IO) { runCatching {
                 val stored=schoolStore.read()
-                if(stored!=null && generation==schoolGeneration) repo.migrateVerifiedSchool(stored.schoolId)
                 val school=repo.school.first()
                 if(stored?.schoolId==school.id) {
                     val session = if (school.id in services) schoolStore.readSession(school.id) else null
@@ -100,7 +100,7 @@ internal class SchoolSessionManager(
                 if (cookies.isNotEmpty()) teaching?.syncCookies(cookies)
                 _schoolSessionState.value=when {
                     id==null -> "未认证"
-                    session!=null -> "教学云会话已恢复"
+                    session!=null -> "${platformName}会话已恢复"
                     cookies.isNotEmpty() -> "CAS 单点会话已保存"
                     else -> "身份已记录"
                 }
@@ -165,7 +165,7 @@ internal class SchoolSessionManager(
                 teaching.academic.bind(identity)
                 teaching.bind(identity,session,autoSync=(session!=null || ssoCookies.isNotEmpty()),onRefreshSession=::ensureFreshTeachingSession)
                 _schoolSessionState.value=when {
-                    session!=null -> "教学云会话已获取"
+                    session!=null -> "${platformName}会话已获取"
                     ssoCookies.isNotEmpty() -> "CAS 单点会话已保存"
                     else -> "学校身份已校验"
                 }
@@ -200,7 +200,7 @@ internal class SchoolSessionManager(
                 if(outcome.ssoCookies.isNotEmpty()) teaching.syncCookies(outcome.ssoCookies)
                 teaching.updateSession(outcome.session)
                 teaching.sync(::ensureFreshTeachingSession)
-                _schoolSessionState.value=if(outcome.session!=null) "教学云会话已获取" else if(outcome.ssoCookies.isNotEmpty()) "CAS 单点会话已保存" else "学校身份已校验"
+                _schoolSessionState.value=if(outcome.session!=null) "${platformName}会话已获取" else if(outcome.ssoCookies.isNotEmpty()) "CAS 单点会话已保存" else "学校身份已校验"
                 _schoolStatus.value="已加密保存统一认证密码。"
             } catch(e:kotlinx.coroutines.CancellationException) { throw e }
             catch(e:SchoolLoginException) { _schoolStatus.value=canonicalSchoolMessage(e.friendly) }

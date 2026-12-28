@@ -1,5 +1,6 @@
 package cn.campora.app.feature.scanner
 
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.LuminanceSource
@@ -20,7 +21,7 @@ internal class NativeScanReader {
         val width = source.width
         val height = source.height
         val image = preview?.takeIf { it.width == width && it.height == height }
-            ?: Bitmap.createBitmap(width, height, Bitmap.Config.ALPHA_8).also {
+            ?: createBitmap(width, height, Bitmap.Config.ALPHA_8).also {
                 preview?.recycle()
                 preview = it
                 buffer = ByteBuffer.allocate(it.byteCount)

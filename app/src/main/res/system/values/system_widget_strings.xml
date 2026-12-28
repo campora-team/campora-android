@@ -2,4 +2,8 @@
 <resources>
     <string name="system_widget_course_name">课程动态</string>
     <string name="system_widget_course_desc">展示当前或下一节课、上课时间、教室与换教室提醒</string>
+    <string name="system_widget_course_next">下一节课</string>
+    <string name="system_widget_course_countdown">距上课</string>
+    <string name="system_widget_course_connect">点击连接教务</string>
+    <string name="system_widget_course_sync">同步课表后自动显示</string>
 </resources>

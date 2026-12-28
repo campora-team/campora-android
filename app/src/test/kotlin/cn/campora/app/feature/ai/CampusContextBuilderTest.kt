@@ -101,7 +101,7 @@ class CampusContextBuilderTest {
                             .put("course", "操作系统")
                             .put("chapter", "第三章")
                             .put("due", "2026-10-15 23:59")
-                            .put("status", "未提交")
+                            .put("status", "PENDING")
                     )
                 )
             )

@@ -1,5 +1,6 @@
 package cn.campora.app.feature.home
 
+import cn.campora.app.school.api.DailyDestination
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween

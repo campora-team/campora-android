@@ -1,5 +1,6 @@
 package cn.campora.app.feature.home
 
+import cn.campora.app.school.api.DailyDestination
 import cn.campora.app.school.api.SchoolProvider
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,7 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,51 +57,23 @@ import cn.campora.app.design.*
 import cn.campora.app.feature.account.*
 import cn.campora.app.motion.*
 
-internal data class DailyDestination(val route: String, val label: String)
-
-internal val dailyDestinations = listOf(
-    DailyDestination("schedule", "课程表"),
-    DailyDestination("assignments", "作业"),
-    DailyDestination("exams", "考试"),
-    DailyDestination("rooms", "空教室"),
-    DailyDestination("bus", "班车"),
-    DailyDestination("grades", "成绩查询"),
-    DailyDestination("electricity", "宿舍电费"),
-    DailyDestination("map", "校园地图")
-)
-
-internal val defaultDailyDestinations = dailyDestinations.take(5)
 
 internal object DailyChannelPolicy {
-    private val byRoute = dailyDestinations.associateBy { it.route }
-
     fun forSchool(raw: String?, provider: SchoolProvider): List<DailyDestination> {
         val available = provider.channels
-        return normalize(raw).filter { it in available }
-            .ifEmpty { defaultDailyDestinations.filter { it in available }.ifEmpty { available } }
-    }
-
-    fun normalize(raw: String?): List<DailyDestination> {
-        if (raw.isNullOrBlank()) return defaultDailyDestinations
-        val parsed = raw.split(",").map { it.trim() }.mapNotNull { byRoute[it] }.distinctBy { it.route }
-        return if (parsed.isEmpty()) defaultDailyDestinations else parsed
-    }
-
-    fun normalizeRoutes(routes: List<String>): List<String> {
-        val parsed = routes.map { it.trim() }.filter { it in byRoute }.distinct()
-        return if (parsed.isEmpty()) defaultDailyDestinations.map { it.route } else parsed
+        val choices = available.associateBy { it.route }
+        return raw.orEmpty().split(",").mapNotNull { choices[it.trim()] }.distinctBy { it.route }
+            .ifEmpty { available.take(5) }
     }
 
     fun encode(channels: List<DailyDestination>): String =
-        normalizeRoutes(channels.map { it.route }).joinToString(",")
+        channels.distinctBy { it.route }.joinToString(",") { it.route }
 
-    fun hidden(active: List<DailyDestination>): List<DailyDestination> {
-        val ids = active.map { it.route }.toSet()
-        return dailyDestinations.filter { it.route !in ids }
-    }
+    fun hidden(active: List<DailyDestination>, available: List<DailyDestination>): List<DailyDestination> =
+        available.filterNot { item -> active.any { it.route == item.route } }
 
-    fun add(active: List<DailyDestination>, route: String): List<DailyDestination> {
-        val target = byRoute[route] ?: return active
+    fun add(active: List<DailyDestination>, route: String, available: List<DailyDestination>): List<DailyDestination> {
+        val target = available.firstOrNull { it.route == route } ?: return active
         return if (active.any { it.route == route }) active else active + target
     }
 
@@ -126,7 +99,7 @@ internal val LocalDailyPage = staticCompositionLocalOf { false }
 @OptIn(ExperimentalFoundationApi::class)
 @Composable internal fun DailyPager(
     pager: PagerState,
-    channels: List<DailyDestination> = dailyDestinations,
+    channels: List<DailyDestination>,
     content: @Composable (String) -> Unit
 ) {
     val parentRoute = LocalScrollRoute.current
@@ -356,7 +329,7 @@ internal val LocalDailyPage = staticCompositionLocalOf { false }
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.KeyboardArrowLeft, "回到第一个频道", tint = ink, modifier = Modifier.size(22.dp))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "回到第一个频道", tint = ink, modifier = Modifier.size(22.dp))
             }
         }
     }
@@ -395,7 +368,7 @@ internal val LocalDailyPage = staticCompositionLocalOf { false }
     LaunchedEffect(channels, draggingRoute) {
         if (draggingRoute == null) draftChannels = channels
     }
-    val hidden = DailyChannelPolicy.hidden(draftChannels).filter { it in available }
+    val hidden = DailyChannelPolicy.hidden(draftChannels, available)
     val rowHeightPx = with(density) { SettingsCapsule.smallHeight.toPx() }
     var measuredRowHeight by remember { mutableFloatStateOf(rowHeightPx) }
 
@@ -536,7 +509,7 @@ internal val LocalDailyPage = staticCompositionLocalOf { false }
                             Modifier.fillMaxWidth()
                                 .settingsRowHeight()
                                 .campusClickable(enabled = draggingRoute == null, role = Role.Button) {
-                                    val next = DailyChannelPolicy.add(draftChannels, item.route)
+                                    val next = DailyChannelPolicy.add(draftChannels, item.route, available)
                                     draftChannels = next
                                     onUpdate(next)
                                 }

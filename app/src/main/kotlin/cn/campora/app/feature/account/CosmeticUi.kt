@@ -51,10 +51,10 @@ internal fun AvatarWithRing(
     avatarModel: Any?,
     contentDescription: String?,
     muted: Color,
+    modifier: Modifier = Modifier,
     placeholderIconSize: Dp = size * 0.48f,
     strokeWidth: Dp = if (size >= 84.dp) 3.dp else 2.5.dp,
-    ringGap: Dp = if (size >= 84.dp) 3.5.dp else 2.5.dp,
-    modifier: Modifier = Modifier
+    ringGap: Dp = if (size >= 84.dp) 3.5.dp else 2.5.dp
 ) {
     val avatarSize = (size - (strokeWidth + ringGap) * 2f).coerceAtLeast(size * 0.65f)
     val controlBg = CampusPalette.control(dark)
@@ -99,9 +99,9 @@ internal fun AvatarWithRing(
 internal fun AvatarRingOverlay(
     ring: AvatarRingItem?,
     dark: Boolean,
+    modifier: Modifier = Modifier,
     strokeWidth: Dp = 2.5.dp,
-    showDefaultWhite: Boolean = false,
-    modifier: Modifier = Modifier.fillMaxSize()
+    showDefaultWhite: Boolean = false
 ) {
     if (ring == null && !showDefaultWhite) return
     val startColor = ring?.let {
@@ -111,7 +111,7 @@ internal fun AvatarRingOverlay(
         val fallback = (startColor ?: Color(0xFF299D7C)).toArgb().toLong() and 0xFFFFFFFFL
         Color(CosmeticsCodec.parseColorArgb(if (dark) it.darkEndHex else it.lightEndHex, fallback))
     }
-    Canvas(modifier) {
+    Canvas(modifier.fillMaxSize()) {
         val strokePx = strokeWidth.toPx()
         val radius = (size.minDimension - strokePx) / 2f
         if (radius <= 0f) return@Canvas
@@ -156,23 +156,6 @@ internal fun AvatarRingOverlay(
             )
         }
     }
-}
-
-/** Convenience slot wrapper when an outer container supplies [BoxScope]. */
-@Composable
-internal fun BoxScope.AvatarRingSlot(
-    ring: AvatarRingItem?,
-    dark: Boolean,
-    strokeWidth: Dp = 2.5.dp,
-    showDefaultWhite: Boolean = true
-) {
-    AvatarRingOverlay(
-        ring = ring,
-        dark = dark,
-        strokeWidth = strokeWidth,
-        showDefaultWhite = showDefaultWhite,
-        modifier = Modifier.fillMaxSize()
-    )
 }
 
 /** Renders a Brushed Metal Plate nameplate (拉丝金属小方牌) with micro-rivets and bevel highlights. */

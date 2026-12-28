@@ -1,5 +1,16 @@
 package cn.campora.app.school.bupt
 
+import cn.campora.app.school.bupt.academic.MobileAcademicRepository
+import cn.campora.app.school.bupt.auth.SchoolCas
+import cn.campora.app.school.bupt.ucloud.BuptUcloudRepository
+import cn.campora.app.school.bupt.ucloud.RecoveryEvent
+import cn.campora.app.school.bupt.ucloud.SchoolLoginFlow
+import cn.campora.app.school.bupt.ucloud.TeachingCloud
+import cn.campora.app.school.bupt.ucloud.TeachingSessionCoordinator
+import cn.campora.app.school.bupt.ucloud.TeachingWebTimeout
+import cn.campora.app.school.bupt.ucloud.shouldRefreshTeachingSession
+import cn.campora.app.school.bupt.web.BuptWebSessionBridge
+
 import android.app.Application
 import android.net.Uri
 import cn.campora.app.school.*

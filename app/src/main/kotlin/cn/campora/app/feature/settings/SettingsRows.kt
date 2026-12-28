@@ -10,6 +10,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,7 +38,7 @@ import cn.campora.app.school.*
         }
         Spacer(Modifier.width(8.dp))
         if(external) Icon(CampusVectorIcons.externalArrow,"外部链接",tint=muted,modifier=Modifier.size(16.dp))
-        else Icon(Icons.Default.KeyboardArrowRight,"进入",tint=muted,modifier=Modifier.size(22.dp))
+        else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,"进入",tint=muted,modifier=Modifier.size(22.dp))
     }
 }
 
@@ -61,7 +62,7 @@ import cn.campora.app.school.*
                 if(e.trailing.isNotEmpty()) Text(e.trailing,fontSize=14.sp,color=muted,modifier=Modifier.padding(start=6.dp))
                 Spacer(Modifier.width(7.dp))
                 if(e.checked!=null) CampusToggle(e.checked)
-                else Icon(Icons.Default.KeyboardArrowRight,"进入",tint=muted,modifier=Modifier.size(20.dp))
+                else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,"进入",tint=muted,modifier=Modifier.size(20.dp))
             }
         }
     }

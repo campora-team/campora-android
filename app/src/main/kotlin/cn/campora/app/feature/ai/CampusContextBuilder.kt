@@ -53,7 +53,7 @@ internal object CampusContextBuilder {
                 AiContextScope.EXAMS in activeScopes
             )
         if (hasAcademicScope) {
-            val scheduleObj = academicData?.optJSONObject("academicSchedule")
+            val scheduleObj = academicData.optJSONObject("academicSchedule")
             val termStartStr = scheduleObj?.optString("termStart").orEmpty()
             val weekNum = runCatching {
                 val start = LocalDate.parse(termStartStr)
@@ -236,7 +236,7 @@ internal object CampusContextBuilder {
                     o.optString("due").ifBlank { o.optString("deadline", o.optString("dueTime")) },
                     32
                 )
-                val status = sanitize(o.optString("status"), 20)
+                val status = cn.campora.app.school.api.AssignmentStatus.parse(o.optString("status")).label
                 val chapter = sanitize(o.optString("chapter"), 30)
                 add(
                     "- $title" +

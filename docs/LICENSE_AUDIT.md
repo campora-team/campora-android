@@ -1,3 +1,7 @@
+## 1.3.93 local dependency review
+
+The release inventory resolves the patched Glasmio source at `43e47b599e5d`, OkHttp 5.5.1, Coil 3.7.0, jsoup 1.24.1 and ZXing-C++ Android 3.2.2. The bundled component list now reflects the runtime graph. The inventory still reports missing POM license declarations for auto-value-annotations 1.6.3, listenablefuture 1.0 and ZXing core 3.4.1. Local parent POM checks found Apache 2.0 declarations in com.google.auto:auto-parent:7 (via auto-value-parent:1.6.3), com.google.guava:guava-parent:26.0-android and com.google.zxing:zxing-parent:3.4.1 respectively. This metadata review does not constitute compliance sign-off.
+
 # 1.3.25 scanner
 
 Added `io.github.zxing-cpp:android:3.1.1` ([source and Android wrapper](https://github.com/zxing-cpp/zxing-cpp/tree/v3.1.1/wrappers/android), Apache-2.0). The wrapper declares AndroidX Camera Core and disables barcode writers. Updated the bundled license page. Review the CI runtime inventory and distributed binaries before any separate compliance sign-off.

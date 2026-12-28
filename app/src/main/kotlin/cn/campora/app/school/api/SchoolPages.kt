@@ -9,9 +9,7 @@ internal typealias SchoolDownload = (String, String, String, String, Long, Strin
 
 internal interface SchoolPages {
     val assignmentUrl: ((String) -> String)? get() = null
-    @Composable fun ElectricityPage(open: (String) -> Unit)
-    @Composable fun BusPage(reference: JSONObject, campus: String, open: (String) -> Unit)
-    @Composable fun MapPage(reference: JSONObject, campus: String)
+    @Composable fun NativePage(route: String, reference: JSONObject, campus: String, open: (String) -> Unit)
     @Composable fun WebPage(
         route: String, schoolSsoCookies: List<PersistedSsoCookie>,
         session: SchoolSessionManager, open: (String) -> Unit,

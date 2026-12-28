@@ -1,5 +1,6 @@
 package cn.campora.app.navigation
 
+import androidx.core.net.toUri
 import androidx.compose.runtime.Composable
 import cn.campora.app.feature.academic.*
 import cn.campora.app.feature.home.*
@@ -36,9 +37,6 @@ internal fun AcademicDestination(
             )
             "grades" -> academic?.let { Grades(data, mobile, it, campus, open) }
             "rooms" -> Rooms(data, campus, open, mobile = mobile, repo = academic)
-            "electricity" -> business.provider.pages?.ElectricityPage(open)
-            "bus" -> business.provider.pages?.BusPage(reference, campus, open)
-            "map" -> business.provider.pages?.MapPage(reference, campus)
             "exams" -> AcademicExamsPage(
                 data = data,
                 mobile = mobile,
@@ -53,30 +51,20 @@ internal fun AcademicDestination(
                 onSyncAssignments = schools::syncAssignments,
                 onLoadDetail = schools::loadAssignmentDetail,
                 onOpenLearningWeb = assignmentUrl?.let { url ->
-                    if ("school_web/ucloud" in business.provider.webRoutes) {
-                        { go("school_web/ucloud") }
-                    } else {
-                        { browse(url("")) }
-                    }
+                    { business.provider.services.assignmentPage("")?.let(go) ?: browse(url("")) }
                 },
                 onOpenAssignmentWeb = assignmentUrl?.let { url ->
-                    if ("school_web/ucloud" in business.provider.webRoutes) {
-                        { id ->
-                            val encoded = android.net.Uri.encode(id)
-                            go(if (encoded.isBlank()) "school_web/ucloud" else "school_web/ucloud/$encoded")
-                        }
-                    } else {
-                        { id -> browse(url(id)) }
-                    }
+                    { id -> business.provider.services.assignmentPage(id)?.let(go) ?: browse(url(id)) }
                 },
                 onDownloadAttachment = download
             )
+            else -> business.provider.pages?.NativePage(route, reference, campus, open)
         }
     }
 }
 
 internal fun openInBrowser(context: android.content.Context, url: String): Boolean {
-    val uri = android.net.Uri.parse(url)
+    val uri = url.toUri()
     if (uri.scheme != "https" || uri.host.isNullOrBlank()) return false
     return runCatching {
         context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)

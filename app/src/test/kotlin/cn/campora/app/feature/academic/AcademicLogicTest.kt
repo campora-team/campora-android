@@ -37,10 +37,10 @@ class AcademicLogicTest {
     }
 
     @Test fun assignmentFilters() {
-        assertTrue(AcademicLogic.assignmentMatches("99", "pending"))
-        assertTrue(AcademicLogic.assignmentMatches("2", "pending"))
-        assertTrue(AcademicLogic.assignmentMatches("0", "done"))
-        assertTrue(AcademicLogic.assignmentMatches("1", "done"))
+        assertTrue(AcademicLogic.assignmentMatches("PENDING", "pending"))
+        assertTrue(AcademicLogic.assignmentMatches("RETURNED", "pending"))
+        assertTrue(AcademicLogic.assignmentMatches("SUBMITTED", "done"))
+        assertTrue(AcademicLogic.assignmentMatches("GRADED", "done"))
         assertFalse(AcademicLogic.assignmentMatches("unknown", "done"))
         assertTrue(AcademicLogic.assignmentMatches("unknown", "all"))
     }
@@ -48,10 +48,10 @@ class AcademicLogicTest {
     @Test fun assignmentSortingUsesCalendarDayDistance() {
         val now = LocalDateTime.of(2026, 12, 22, 23, 0)
         val rows = listOf(
-            JSONObject().put("title", "tomorrow-morning").put("status", "99").put("due", "2026-12-23 08:00"),
-            JSONObject().put("title", "today-morning").put("status", "99").put("due", "2026-12-22 08:00"),
-            JSONObject().put("title", "done-today").put("status", "0").put("due", "2026-12-22 09:00"),
-            JSONObject().put("title", "two-days-later").put("status", "99").put("due", "2026-12-24 10:00")
+            JSONObject().put("title", "tomorrow-morning").put("status", "PENDING").put("due", "2026-12-23 08:00"),
+            JSONObject().put("title", "today-morning").put("status", "PENDING").put("due", "2026-12-22 08:00"),
+            JSONObject().put("title", "done-today").put("status", "SUBMITTED").put("due", "2026-12-22 09:00"),
+            JSONObject().put("title", "two-days-later").put("status", "PENDING").put("due", "2026-12-24 10:00")
         )
         assertEquals(
             listOf("today-morning", "tomorrow-morning", "two-days-later", "done-today"),

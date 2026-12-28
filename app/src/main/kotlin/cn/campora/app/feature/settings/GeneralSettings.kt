@@ -4,7 +4,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,7 +40,7 @@ internal fun GeneralSettings(
                 Text("日常频道",Modifier.weight(1f),fontSize=16.sp,color=ink)
                 Text("${channelCount} 个频道",fontSize=14.sp,color=muted)
                 Spacer(Modifier.width(7.dp))
-                Icon(Icons.Default.KeyboardArrowRight,"进入",tint=muted,modifier=Modifier.size(20.dp))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,"进入",tint=muted,modifier=Modifier.size(20.dp))
             }
         }
     }

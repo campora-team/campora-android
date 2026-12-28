@@ -219,7 +219,7 @@ internal class OpenAiCompatibleClient(
             var shouldRetryFallback = false
             response.use { resp ->
                 if (!resp.isSuccessful) {
-                    val serverMsg = OpenAiSseParser.extractServerError(resp.body?.string())
+                    val serverMsg = OpenAiSseParser.extractServerError(resp.body.string())
                     val kind = OpenAiSseParser.mapHttpError(resp.code)
                     val detail = buildErrorDetail(kind, resp.code, serverMsg)
                     lastError = AiProviderException(kind, detail, endpoint = endpoint, httpCode = resp.code, serverMessage = serverMsg)
@@ -231,7 +231,7 @@ internal class OpenAiCompatibleClient(
                 }
                 val contentType = resp.header("Content-Type").orEmpty()
                 if (contentType.contains("application/json", ignoreCase = true)) {
-                    val raw = resp.body?.string().orEmpty()
+                    val raw = resp.body.string()
                     val nonStream = OpenAiSseParser.extractNonStreamChunk(raw)
                     if (nonStream != null) {
                         emit(nonStream)
@@ -243,7 +243,7 @@ internal class OpenAiCompatibleClient(
                     }
                     return@flow
                 }
-                val source = resp.body?.source() ?: throw AiProviderException(AiErrorKind.SERVER_ERROR, endpoint = endpoint)
+                val source = resp.body.source()
                 while (!source.exhausted()) {
                     val line = source.readUtf8Line() ?: break
                     if (!line.startsWith("data:")) continue
@@ -300,7 +300,7 @@ internal class OpenAiCompatibleClient(
                                 latencyMs = ms
                             )
                         }
-                        val serverMsg = OpenAiSseParser.extractServerError(it.body?.string())
+                        val serverMsg = OpenAiSseParser.extractServerError(it.body.string())
                         val kind = OpenAiSseParser.mapHttpError(it.code)
                         val failure = AiDiagnosticResult(
                             ok = false,
@@ -345,11 +345,11 @@ internal class OpenAiCompatibleClient(
                     val resp = awaitCall(streamHttp.newCall(req), endpoint)
                     resp.use {
                         if (it.isSuccessful) {
-                            val ids = OpenAiSseParser.extractModelIds(it.body?.string().orEmpty())
+                            val ids = OpenAiSseParser.extractModelIds(it.body.string())
                             if (ids.isNotEmpty()) return@runCatching ids
                             throw AiProviderException(AiErrorKind.UNKNOWN, "服务商未返回可用模型列表，请手动输入模型名。", endpoint = endpoint)
                         }
-                        val serverMsg = OpenAiSseParser.extractServerError(it.body?.string())
+                        val serverMsg = OpenAiSseParser.extractServerError(it.body.string())
                         val kind = OpenAiSseParser.mapHttpError(it.code)
                         lastErr = AiProviderException(kind, buildErrorDetail(kind, it.code, serverMsg), endpoint = endpoint, httpCode = it.code, serverMessage = serverMsg)
                         if (it.code != 404 || index >= candidates.lastIndex) throw lastErr!!
@@ -389,11 +389,11 @@ internal class OpenAiCompatibleClient(
                 val resp = awaitCall(streamHttp.newCall(req), endpoint)
                 resp.use {
                     if (it.isSuccessful) {
-                        val content = OpenAiSseParser.extractNonStreamChunk(it.body?.string().orEmpty())?.content.orEmpty().trim()
+                        val content = OpenAiSseParser.extractNonStreamChunk(it.body.string())?.content.orEmpty().trim()
                         if (content.isNotEmpty()) return@runCatching content
                         throw AiProviderException(AiErrorKind.UNKNOWN, "空响应", endpoint = endpoint)
                     }
-                    val serverMsg = OpenAiSseParser.extractServerError(it.body?.string())
+                    val serverMsg = OpenAiSseParser.extractServerError(it.body.string())
                     val kind = OpenAiSseParser.mapHttpError(it.code)
                     lastErr = AiProviderException(kind, buildErrorDetail(kind, it.code, serverMsg), endpoint = endpoint, httpCode = it.code, serverMessage = serverMsg)
                     if (it.code != 404 || index >= candidates.lastIndex) throw lastErr!!

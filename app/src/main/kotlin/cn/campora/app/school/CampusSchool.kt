@@ -4,13 +4,13 @@ import cn.campora.app.school.registry.SchoolRegistry
 
 internal enum class SchoolAuthMode { UNAVAILABLE, SINGLE_SIGN_ON, CHALLENGE }
 
-internal data class CampusSchool(val id:String,val name:String,val teachingCloudUrl:String,
+internal data class CampusSchool(val id:String,val name:String,
     val campuses:List<Pair<String,String>> = emptyList(),
     val firstPinyin:String="",val firstStrokes:Int=0) {
     val initial:Char get()=firstPinyin.firstOrNull()?.uppercaseChar() ?: '#'
 }
 internal object CampusSchools {
-    val none=CampusSchool("none","未选择","")
+    val none=CampusSchool("none","未选择")
     fun sorted(schools:List<CampusSchool>)=schools.sortedWith(compareBy<CampusSchool>(
         {it.initial},{it.firstPinyin},{it.firstStrokes},{it.name}))
     val supported=sorted(SchoolRegistry.providers.map { it.school })

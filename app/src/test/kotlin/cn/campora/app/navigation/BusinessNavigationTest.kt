@@ -6,6 +6,7 @@ import org.junit.Test
 import cn.campora.app.design.*
 import cn.campora.app.feature.home.*
 class BusinessNavigationTest {
+    private val dailyDestinations = cn.campora.app.school.api.SchoolProviders.resolve("bupt").channels
     @Test fun routesAreUniqueAndShortcutsResolve() {
         assertEquals(BusinessNavigation.destinations.size,BusinessNavigation.destinations.map { it.route }.toSet().size)
         assertTrue(BusinessNavigation.shortcuts.all { BusinessNavigation.isInternal(it) })

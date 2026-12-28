@@ -1,5 +1,7 @@
 package cn.campora.app.reminder
 
+import cn.campora.app.school.api.AssignmentStatus
+
 import cn.campora.app.school.api.*
 
 import cn.campora.app.feature.home.CampusBusinessContext
@@ -46,9 +48,9 @@ class ReminderDecouplingBehaviorTest {
         fetchedAt = "2026-12-07T07:00:00+08:00",
         courses = listOf(LearningCourse("u1", "算法设计", "王老师")),
         assignments = listOf(
-            LearningAssignment("hw_pending", "u1", "算法设计", "未提交作业", "2026-12-08 23:59", "99"),
-            LearningAssignment("hw_done", "u1", "算法设计", "已提交作业", "2026-12-08 23:59", "0"),
-            LearningAssignment("hw_graded", "u1", "算法设计", "已批改作业", "2026-12-08 23:59", "1")
+            LearningAssignment("hw_pending", "u1", "算法设计", "未提交作业", "2026-12-08 23:59", AssignmentStatus.PENDING),
+            LearningAssignment("hw_done", "u1", "算法设计", "已提交作业", "2026-12-08 23:59", AssignmentStatus.SUBMITTED),
+            LearningAssignment("hw_graded", "u1", "算法设计", "已批改作业", "2026-12-08 23:59", AssignmentStatus.GRADED)
         )
     )
 

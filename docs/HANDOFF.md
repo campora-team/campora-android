@@ -1,3 +1,13 @@
+## 1.3.93 / 187 · 依赖升级
+
+本地分支 `refactor/school-service-boundaries` 延续多学校重构。14 条版本提示均已解决。Glasmio 的 v0.1.7 源码和图标补丁保持不变，发布运行时解析为本地项目，WorkManager 仍为 2.12.0。验证范围见 [更新日志](../CHANGELOG.md)。建议真机复查教务登录、作业续期、下载、AI 流式响应、扫码和玻璃栏拖动。
+
+## 1.3.92 / 186 · 多学校业务隔离
+
+本地分支 `refactor/school-service-boundaries` 基于 `d94bbfa`。新增学校时在 `school/<学校标识>/` 下实现并注册 SchoolProvider，通过 SchoolServices 声明可用服务、频道顺序和网页路由。未声明的功能默认关闭。校方作业状态先转换为 AssignmentStatus，再进入缓存与通用界面。回归检查见 SchoolBoundaryTest 和 SchoolServicesTest。
+
+本次不迁移旧格式。验证结果与重新登录风险见 [更新日志](../CHANGELOG.md)。后续真机复测重点为切换学校后的认证、作业刷新和通知重排。
+
 ## 1.3.62 / 156 · 教学云会话恢复
 
 分支 `fix/ucloud-session-recovery`，基于 `7fdf2f6`。会话到期或接口明确拒绝后，清理教学云网页登录数据，再使用保存的账号密码认证。无保存密码时尝试单点登录。离线时暂停，密码错误或需要人工验证时停止自动重试。

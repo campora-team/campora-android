@@ -1,5 +1,13 @@
 package cn.campora.app.school.bupt
 
+import cn.campora.app.school.bupt.academic.MobileAcademicModels
+import cn.campora.app.school.bupt.auth.BuptDiagnostics
+import cn.campora.app.school.bupt.auth.SchoolCas
+import cn.campora.app.school.bupt.bus.busTrips
+import cn.campora.app.school.bupt.news.BuptNewsSources
+import cn.campora.app.school.bupt.ucloud.BuptUcloudClient
+import cn.campora.app.school.bupt.web.BuptWebSessionBridge
+
 import cn.campora.app.school.api.*
 
 import cn.campora.app.feature.home.*
@@ -10,20 +18,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 internal object BuptSchoolProvider : SchoolProvider {
-    override val school = CampusSchool("bupt","北京邮电大学","https://ucloud.bupt.edu.cn/",
+    override val school = CampusSchool("bupt","北京邮电大学",
     listOf("shahe" to "沙河校区","xitucheng" to "西土城路校区"),"bei",5)
     override val supportsMobileAcademic=true
-    override val capabilities=mapOf(
-        "schedule" to ServiceKind.ACADEMIC,"grades" to ServiceKind.ACADEMIC,
-        "exams" to ServiceKind.ACADEMIC,"rooms" to ServiceKind.ACADEMIC,
-        "assignments" to ServiceKind.IDENTITY,
-        "map" to ServiceKind.PUBLIC,"bus" to ServiceKind.PUBLIC,"electricity" to ServiceKind.PUBLIC,"notices" to ServiceKind.PUBLIC,
-        "official_academic" to ServiceKind.PUBLIC,"official_cloud" to ServiceKind.PUBLIC,
-        "library" to ServiceKind.PUBLIC,"dining" to ServiceKind.PUBLIC
-    )
+    override val services get() = buptServices
     override val academicPortals=mapOf(
-        "schedule" to "https://jwgl.bupt.edu.cn/","grades" to "https://jwgl.bupt.edu.cn/",
-        "exams" to "https://jwgl.bupt.edu.cn/","assignments" to "https://ucloud.bupt.edu.cn/",
+        "schedule" to ACADEMIC_SITE,"grades" to ACADEMIC_SITE,
+        "exams" to ACADEMIC_SITE,"assignments" to LEARNING_SITE,
         "rooms" to "https://jwglweixin.bupt.edu.cn/sjd/#/restClassroom"
     )
     override val emblem get() = cn.campora.app.R.drawable.school_emblem_bupt
@@ -35,16 +36,6 @@ internal object BuptSchoolProvider : SchoolProvider {
     override val referenceAsset = "school/bupt/campus_reference.json"
     override val slots get() = MobileAcademicModels.slots
     override val pages get() = BuptPages
-    override val webRoutes = mapOf(
-        "school_web/notices" to "北邮校园通知",
-        "school_web/ucloud" to "教学云作业"
-    )
-    override val externalLinks = mapOf(
-        "official_academic" to academicPortals.getValue("schedule"),
-        "official_cloud" to school.teachingCloudUrl,
-        "library" to "https://lib.bupt.edu.cn/",
-        "dining" to "https://hq.bupt.edu.cn/"
-    )
     override val noticesUrl get() = BuptWebSessionBridge.OFFICIAL_NOTICES_URL
     override fun assignmentSnapshot(state: AssignmentState): JSONObject? =
         if (state.account != null && state.fetchedAt.isNotBlank())
