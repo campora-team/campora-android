@@ -17,7 +17,8 @@ internal fun AcademicDestination(
     schools: SchoolSessionManager,
     open: (String) -> Unit,
     go: (String) -> Unit,
-    download: (String, String) -> Unit
+    download: (String, String) -> Unit,
+    attendanceCounts: Map<String, Pair<Int, Int>> = emptyMap()
 ) {
     GatedBusiness(business, route, go) {
         val campus = business.campus
@@ -32,6 +33,7 @@ internal fun AcademicDestination(
         when (route) {
             "schedule", "schedule/detail" -> Schedule(
                 data = data,
+                attendanceCounts = attendanceCounts,
                 open = open,
                 go = go
             )

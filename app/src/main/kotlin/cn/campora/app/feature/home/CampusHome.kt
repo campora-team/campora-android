@@ -10,16 +10,26 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -217,17 +227,20 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     val tomorrow = remember(data, schedule, date) { dashboardLessons(data, schedule, date.plusDays(1)) }
     val feature = HomeDashboardLogic.featured(courses, tomorrow, now)
     val assignments = if (showAssignments) data.optJSONObject("assignmentSnapshot") else null
-    val pending = remember(assignments) {
-        assignments?.optJSONArray("items").objects().count { AcademicLogic.assignmentMatches(it.text("status"), "pending") }
+    val pendingAssignmentItems = remember(assignments) {
+        assignments?.optJSONArray("items").objects().filter { AcademicLogic.assignmentMatches(it.text("status"), "pending") }
     }
+    val pending = pendingAssignmentItems.size
     val exams = if (showDashboard) data.optJSONObject("examSnapshot") else null
     val examItems = remember(exams, date, nowTime) {
         AcademicExamsLogic.buildItems(exams?.optJSONArray("items").objects(), date, nowTime)
     }
-    val nextExamsCount = remember(examItems) {
-        examItems.count { (it.phase == ExamPhase.TODAY || it.phase == ExamPhase.UPCOMING) && (it.daysDelta ?: 99L) < 14L }
+    val upcomingExamItems = remember(examItems) {
+        examItems.filter { (it.phase == ExamPhase.TODAY || it.phase == ExamPhase.UPCOMING) && (it.daysDelta ?: 99L) <= 30L }
     }
+    val nextExamsCount = upcomingExamItems.size
     val undated = remember(examItems) { examItems.count { it.phase == ExamPhase.UNDATED } }
+    var activeSummarySheet by remember { mutableStateOf<String?>(null) }
 
     fun openLesson(lesson: HomeLesson) {
         if (lesson.id.isNotBlank()) go("course/" + Uri.encode(lesson.id)) else go("schedule")
@@ -336,7 +349,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                         Row(
                             Modifier.weight(1f)
                                 .fillMaxHeight()
-                                .campusClickable(role = Role.Button) { go("assignments") }
+                                .campusClickable(role = Role.Button) { activeSummarySheet = "assignments" }
                                 .padding(horizontal = 12.dp, vertical = 15.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(11.dp, Alignment.CenterHorizontally)
@@ -365,7 +378,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                         Row(
                             Modifier.weight(1f)
                                 .fillMaxHeight()
-                                .campusClickable(role = Role.Button) { go("exams") }
+                                .campusClickable(role = Role.Button) { activeSummarySheet = "exams" }
                                 .padding(horizontal = 12.dp, vertical = 15.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(11.dp, Alignment.CenterHorizontally)
@@ -383,6 +396,218 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                                     color = if (examsText == "—") muted else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text("近期考试", style = CampusTypography.badge, color = muted)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    activeSummarySheet?.let { sheetKind ->
+        HomeSummarySheet(
+            kind = sheetKind,
+            pendingAssignments = pendingAssignmentItems,
+            upcomingExams = upcomingExamItems,
+            onViewAll = {
+                activeSummarySheet = null
+                go(sheetKind)
+            },
+            onDismiss = { activeSummarySheet = null }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeSummarySheet(
+    kind: String,
+    pendingAssignments: List<JSONObject>,
+    upcomingExams: List<cn.campora.app.feature.academic.ExamDisplayItem>,
+    onViewAll: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val isAssignments = kind == "assignments"
+    val sheetHeight = (LocalConfiguration.current.screenHeightDp * 0.50f).dp
+    val ink = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val pine = Color(0xFF0E4F43)
+    val jadeSoft = Color(0xFFE6F0ED)
+    val hairline = Color(0x0F1C1C1E)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = CampusPalette.lightBackground,
+        contentColor = ink,
+        tonalElevation = 0.dp,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = {
+            Box(
+                Modifier
+                    .padding(top = 10.dp, bottom = 2.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x241C1C1E))
+            )
+        }
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .height(sheetHeight)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(top = 6.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    if (isAssignments) "待交作业" else "近期考试（30天内）",
+                    Modifier.weight(1f),
+                    style = CampusTypography.sectionTitle.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "查看全部",
+                    style = CampusTypography.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = pine,
+                    modifier = Modifier
+                        .clip(CampusShapes.pill)
+                        .background(jadeSoft)
+                        .border(0.6.dp, pine.copy(alpha = 0.12f), CampusShapes.pill)
+                        .campusClickable(role = Role.Button, onClick = onViewAll)
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+                Box(
+                    Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .border(0.6.dp, hairline, CircleShape)
+                        .campusClickable(role = Role.Button, onClick = onDismiss),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Close, "关闭", tint = ink, modifier = Modifier.size(16.dp))
+                }
+            }
+            if (isAssignments) {
+                if (pendingAssignments.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Text("当前没有待交作业", style = CampusTypography.secondaryBody, color = muted)
+                    }
+                } else {
+                    LazyColumn(
+                        Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(pendingAssignments, key = { it.text("id").ifBlank { it.text("title") + it.text("due") } }) { item ->
+                            val title = item.text("title").ifBlank { "未命名作业" }
+                            val course = item.text("course").ifBlank { item.text("courseName") }
+                            val due = item.text("due")
+                            val subtitle = listOf(course, due).filter { it.isNotBlank() }.joinToString(" · ")
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(CampusShapes.contentCard)
+                                    .background(Color.White)
+                                    .border(0.6.dp, hairline, CampusShapes.contentCard)
+                                    .campusClickable(role = Role.Button, onClick = onViewAll)
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        title,
+                                        style = CampusTypography.listTitleMedium.copy(fontWeight = FontWeight.Medium),
+                                        color = ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (subtitle.isNotBlank()) {
+                                        Text(
+                                            subtitle,
+                                            style = CampusTypography.caption.copy(fontFeatureSettings = "tnum"),
+                                            color = muted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Text(
+                                    "待交",
+                                    style = CampusTypography.caption.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                                    color = CampusPalette.lightWarning,
+                                    modifier = Modifier
+                                        .clip(CampusShapes.pill)
+                                        .background(CampusPalette.lightWarning.copy(alpha = 0.12f))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (upcomingExams.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Text("未来 30 天内暂无考试安排", style = CampusTypography.secondaryBody, color = muted)
+                    }
+                } else {
+                    LazyColumn(
+                        Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(upcomingExams) { exam ->
+                            val course = exam.name.ifBlank { "未命名考试" }
+                            val subtitle = listOf(exam.time, exam.place).filter { it.isNotBlank() }.joinToString(" · ")
+                            val badgeText = exam.badgeLabel
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(CampusShapes.contentCard)
+                                    .background(Color.White)
+                                    .border(0.6.dp, hairline, CampusShapes.contentCard)
+                                    .campusClickable(role = Role.Button, onClick = onViewAll)
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        course,
+                                        style = CampusTypography.listTitleMedium.copy(fontWeight = FontWeight.Medium),
+                                        color = ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (subtitle.isNotBlank()) {
+                                        Text(
+                                            subtitle,
+                                            style = CampusTypography.caption.copy(fontFeatureSettings = "tnum"),
+                                            color = muted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Text(
+                                    badgeText,
+                                    style = CampusTypography.caption.copy(
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = if (badgeText == "今天") Color(0xFFC83E37) else pine,
+                                    modifier = Modifier
+                                        .clip(CampusShapes.pill)
+                                        .background(if (badgeText == "今天") Color(0xFFFCECEB) else jadeSoft)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
                             }
                         }
                     }

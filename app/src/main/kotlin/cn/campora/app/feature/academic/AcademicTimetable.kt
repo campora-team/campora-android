@@ -97,6 +97,7 @@ internal data class TimetableDayDueBadge(
     day: Int,
     now: ZonedDateTime,
     dayDueBadges: Map<Int, TimetableDayDueBadge> = emptyMap(),
+    attendanceCounts: Map<String, Pair<Int, Int>> = emptyMap(),
     onDueDayClick: ((Int) -> Unit)? = null,
     onCourse: (String) -> Unit
 ) {
@@ -121,7 +122,7 @@ internal data class TimetableDayDueBadge(
     val pointerRow = TimetableLayout.pointerRow(now.hour * 60 + now.minute, slots)
     val scroll = key(week) { rememberScrollState(initial = if ((todayColumn ?: 0) > 5) Int.MAX_VALUE else 0) }
     val containerShape = RoundedCornerShape(24.dp)
-    val bottomBarHeight = if (daily) 32.dp else 28.dp
+    val bottomBarHeight = if (daily) 42.dp else 34.dp
 
     Column(Modifier.fillMaxWidth()) {
         BoxWithConstraints(
@@ -267,6 +268,43 @@ internal data class TimetableDayDueBadge(
                                                 )
                                             }
                                         }
+                                        val courseKey = normalizeAttendanceCourseKey(c.text("name"))
+                                        val counts = attendanceCounts[courseKey]
+                                        if (counts != null && (counts.first > 0 || counts.second > 0)) {
+                                            Row(
+                                                Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .padding(2.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                if (counts.first > 0) {
+                                                    Text(
+                                                        "旷${counts.first}",
+                                                        fontSize = if (daily) 9.sp else 6.8.sp,
+                                                        lineHeight = if (daily) 11.sp else 8.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color(0xFFC83E37),
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(4.dp))
+                                                            .background(Color(0xFFFCECEB).copy(alpha = 0.94f))
+                                                            .padding(horizontal = if (daily) 4.dp else 2.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                                if (counts.second > 0) {
+                                                    Text(
+                                                        "点${counts.second}",
+                                                        fontSize = if (daily) 9.sp else 6.8.sp,
+                                                        lineHeight = if (daily) 11.sp else 8.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color(0xFF0E4F43),
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(4.dp))
+                                                            .background(Color(0xFFE6F0ED).copy(alpha = 0.94f))
+                                                            .padding(horizontal = if (daily) 4.dp else 2.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                                 if (isToday && pointerRow != null) {
@@ -320,16 +358,16 @@ internal data class TimetableDayDueBadge(
                                                 else Modifier
                                             )
                                             .padding(
-                                                horizontal = if (daily) 12.dp else 4.dp,
-                                                vertical = if (daily) 4.dp else 2.5.dp
+                                                horizontal = if (daily) 14.dp else 6.dp,
+                                                vertical = if (daily) 5.dp else 4.dp
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = "${badge.totalCount}项截止",
-                                            fontSize = if (daily) 11.sp else 8.5.sp,
-                                            lineHeight = if (daily) 14.sp else 11.sp,
-                                            fontWeight = FontWeight.Medium,
+                                            fontSize = if (daily) 12.sp else 9.5.sp,
+                                            lineHeight = if (daily) 15.sp else 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = badgeTextInk,
                                             maxLines = 1,
                                             softWrap = false

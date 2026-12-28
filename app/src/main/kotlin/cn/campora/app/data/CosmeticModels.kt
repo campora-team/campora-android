@@ -64,7 +64,9 @@ internal data class NameplateItem(
     val darkEndFgHex: String = darkFgHex,
     val lightBgHex: String = "",
     val darkBgHex: String = "",
-    val bannerMotif: NameplateMotif? = null
+    val bannerMotif: NameplateMotif? = null,
+    val emblem: String = "",
+    val serialNo: String = ""
 ) {
     fun resolvedMotif(): NameplateMotif {
         bannerMotif?.let { return it }
@@ -75,6 +77,17 @@ internal data class NameplateItem(
             key.contains("gold") || key.contains("pro") || key.contains("pioneer") || key.contains("orbit") -> NameplateMotif.ORBIT
             key.contains("pine") || key.contains("founder") || key.contains("campus") -> NameplateMotif.MOUNTAIN
             else -> NameplateMotif.entries[kotlin.math.abs(id.hashCode()) % NameplateMotif.entries.size]
+        }
+    }
+
+    fun resolvedEmblem(): String {
+        val clean = emblem.trim()
+        if (clean.isNotEmpty()) return clean
+        return when (resolvedMotif()) {
+            NameplateMotif.MOUNTAIN -> "pine"
+            NameplateMotif.CONSTELLATION -> "spark"
+            NameplateMotif.ORBIT -> "star"
+            NameplateMotif.WAVE -> "crest"
         }
     }
 }
@@ -159,6 +172,13 @@ internal object CosmeticsCodec {
             val darkEndFg = normalizeHex(obj.optString("darkEndFg"), darkFg)
             val lightBg = normalizeHex(obj.optString("lightBg"))
             val darkBg = normalizeHex(obj.optString("darkBg"), lightBg)
+            val emblem = obj.optString("emblem").trim()
+                .takeUnless { it.isEmpty() || it == "null" }
+                ?: obj.optString("iconKey").trim().takeUnless { it.isEmpty() || it == "null" }
+                .orEmpty()
+            val serialNo = obj.optString("serialNo").trim()
+                .takeUnless { it.isEmpty() || it == "null" }
+                .orEmpty()
             add(
                 NameplateItem(
                     id = id,
@@ -171,7 +191,9 @@ internal object CosmeticsCodec {
                     darkEndFgHex = darkEndFg,
                     lightBgHex = lightBg,
                     darkBgHex = darkBg,
-                    bannerMotif = NameplateMotif.fromWire(obj.optString("bannerMotif"))
+                    bannerMotif = NameplateMotif.fromWire(obj.optString("bannerMotif")),
+                    emblem = emblem.take(256),
+                    serialNo = serialNo.take(16)
                 )
             )
         }

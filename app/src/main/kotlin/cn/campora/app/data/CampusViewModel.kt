@@ -23,6 +23,7 @@ class CampusViewModel(app: Application): AndroidViewModel(app) {
     internal val qqAccount=QqAccountRepository(app,viewModelScope)
     internal val downloads=CampusDownloadsRepository(app,viewModelScope)
     internal val aiConfig=cn.campora.app.feature.ai.AiConfigRepository(app,viewModelScope)
+    internal val attendance = CourseAttendanceRepository(java.io.File(app.filesDir, "attendance"), viewModelScope)
     private val aiHttpClient by lazy { okhttp3.OkHttpClient() }
     internal val campusNews by lazy {
         val registry = cn.campora.app.news.CampusNewsRegistry(
@@ -98,6 +99,7 @@ class CampusViewModel(app: Application): AndroidViewModel(app) {
         viewModelScope.launch {
             selectedSchool.collectLatest { school ->
                 campusNews.loadSchool(school.id)
+                attendance.loadSchool(school.id)
                 _reference.value = JSONObject()
                 val origin = messagePage
                 val asset = SchoolProviders.resolve(school.id).referenceAsset ?: return@collectLatest

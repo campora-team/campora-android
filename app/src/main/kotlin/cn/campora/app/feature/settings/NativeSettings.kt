@@ -113,6 +113,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
     val activity=androidx.activity.compose.LocalActivity.current
     val scrollAtTop=remember { mutableStateMapOf<String,Boolean>() }
     val dailyChannels by vm.dailyChannels.collectAsStateWithLifecycle()
+    val attendanceRecords by vm.attendance.records.collectAsStateWithLifecycle()
     val cloudMeta by vm.cloud.state.collectAsStateWithLifecycle()
     var updateDialog by remember { mutableStateOf<CamporaAppVersionInfo?>(null) }
     var updateCheckNote by remember { mutableStateOf("") }
@@ -401,41 +402,17 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
         }
         val indexScope=rememberCoroutineScope()
         CampusPageLayers(Modifier.fillMaxSize().imePadding(),sampled={
-        val legalAsset=when(pageSection) {
-            "隐私政策" -> "privacy.html"
-            "使用条款" -> "terms.html"
-            "开源许可" -> "licenses.html"
-            else -> null
-        }
         Box(
             Modifier.fillMaxSize()
                 .spatialBlur(
                     1f,
                     top=true,
-                    bottomEnabled=if(legalAsset!=null) false else keepSettingsBottomBlur(hasSearchBar=pageSection.isEmpty()),
+                    bottomEnabled=keepSettingsBottomBlur(hasSearchBar=pageSection.isEmpty()),
                     topHeight=settingsTopSpace
                 )
                 .background(bg)
         ) {
-        if(legalAsset!=null) {
-            LegalWebPage(
-                asset=legalAsset,
-                dark=dark,
-                open=open,
-                onOpenDoc={ targetAsset ->
-                    val targetSection=when(targetAsset) {
-                        "privacy.html" -> "隐私政策"
-                        "terms.html" -> "使用条款"
-                        "licenses.html" -> "开源许可"
-                        else -> null
-                    }
-                    if(targetSection!=null) openSection(targetSection)
-                },
-                topInset=settingsTopSpace,
-                bottomInset=safeBottom+28.dp,
-                modifier=Modifier.fillMaxSize()
-            )
-        } else LazyColumn(
+        LazyColumn(
             Modifier.fillMaxSize(),
             state=pageListState,
             contentPadding=PaddingValues(start=16.dp,end=if(schoolPicker || errorPicker) 22.dp else 16.dp,top=settingsTopSpace,
@@ -445,7 +422,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
             if(pageSection.isEmpty()) {
                 items(displayed) { group -> SettingsGroup(group,panel,outline,ink,muted) }
             } else when(pageSection) {
-                "账户与安全","账户" -> item { CampusAppAccountPage(vm.qqAccount,panel,outline,ink,muted,open,{openSection("隐私政策")},onLoggedOut=onAccountLoggedOut) }
+                "账户与安全","账户" -> item { CampusAppAccountPage(vm.qqAccount,panel,outline,ink,muted,open,{open("https://campora.cn/privacy")},onLoggedOut=onAccountLoggedOut) }
                 "编辑资料" -> item {
                     CampusEditProfilePage(
                         repo = vm.qqAccount,
@@ -593,6 +570,19 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                                     ink,muted,enabled=hasSchool && !schoolBusy,
                                     emptyLabel=campusLabel,onSelect={vm.campus(it)})
                             }
+                            SettingsCapsuleDivider()
+                            val absCount = attendanceRecords.count { it.kind == cn.campora.app.feature.academic.AttendanceKind.ABSENCE }
+                            val rollCount = attendanceRecords.count { it.kind == cn.campora.app.feature.academic.AttendanceKind.ROLL_CALL }
+                            val localSummary = if (absCount == 0 && rollCount == 0) "暂无记录" else "旷课 $absCount · 点名 $rollCount"
+                            Row(Modifier.fillMaxWidth().settingsRowHeight()
+                                .campusClickable(enabled=hasSchool && !schoolBusy,role=Role.Button) { openSection("本地信息") }
+                                .padding(horizontal=SettingsCapsule.horizontal,vertical=SettingsCapsule.vertical),
+                                verticalAlignment=Alignment.CenterVertically) {
+                                Text("本地信息",Modifier.weight(1f),fontSize=16.sp,color=ink)
+                                Text(localSummary,fontSize=14.sp,color=muted)
+                                Spacer(Modifier.width(7.dp))
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,null,tint=muted,modifier=Modifier.size(22.dp))
+                            }
                         }
                     }
                     item(key="change-school") {
@@ -602,6 +592,13 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                             Text("切换学校",fontSize=16.sp,fontWeight=FontWeight.Medium,color=ink)
                         }
                     }
+                }
+                "本地信息" -> item(key="local-attendance-info") {
+                    cn.campora.app.feature.academic.LocalAttendanceInfoPage(
+                        records = attendanceRecords,
+                        onDelete = vm.attendance::delete,
+                        onClearAll = vm.attendance::clearAll
+                    )
                 }
                 "常规" -> item(key = "general-group") {
                     GeneralSettings(hapticsEnabled, dailyChannels.size, vm, panel, outline, ink, muted, ::openSection)
@@ -805,11 +802,11 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                             SettingsCapsuleDivider()
                             AboutMenuRow("帮助中心",ink,muted,external=true) { open("https://github.com/campora-team/campora-android/blob/main/README.md") }
                             SettingsCapsuleDivider()
-                            AboutMenuRow("使用条款",ink,muted) { openSection("使用条款") }
+                            AboutMenuRow("使用条款",ink,muted,external=true) { open("https://campora.cn/terms") }
                             SettingsCapsuleDivider()
-                            AboutMenuRow("隐私政策",ink,muted) { openSection("隐私政策") }
+                            AboutMenuRow("隐私政策",ink,muted,external=true) { open("https://campora.cn/privacy") }
                             SettingsCapsuleDivider()
-                            AboutMenuRow("开源许可",ink,muted) { openSection("开源许可") }
+                            AboutMenuRow("开源许可",ink,muted,external=true) { open("https://campora.cn/licenses") }
                         }
                     }
                     item(key="about-footer") {

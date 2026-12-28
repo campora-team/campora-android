@@ -94,7 +94,6 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
     }
     val selected = route
     val bg = MaterialTheme.colorScheme.background
-    val feedback = rememberCampusTapFeedback()
     Box(Modifier.fillMaxWidth()) {
         // Soft atmospheric fade beneath the floating ceramic pills without a hard opaque shelf.
         Box(
@@ -145,7 +144,6 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                                 indication = null,
                                 role = Role.Button,
                                 onClick = {
-                                    feedback()
                                     aiHappyTrigger += 1
                                     onOpenAi()
                                 }
@@ -216,7 +214,6 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                                         interactionSource = interaction,
                                         indication = null,
                                         onClick = {
-                                            feedback()
                                             onSelect(item.route)
                                         }
                                     )

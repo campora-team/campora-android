@@ -106,6 +106,8 @@ import cn.campora.app.school.*
         // Rooms refresh only when entering the rooms page, not on cold start.
     val aiButtonSide by vm.aiButtonSide.collectAsStateWithLifecycle()
     val hapticsEnabled by vm.haptics.collectAsStateWithLifecycle()
+    val attendanceRecords by vm.attendance.records.collectAsStateWithLifecycle()
+    val attendanceCounts = remember(attendanceRecords) { attendanceCountsByCourse(attendanceRecords) }
     val dailyChannels by vm.dailyChannels.collectAsStateWithLifecycle()
     var dailyChannelSheetOpen by rememberSaveable { mutableStateOf(false) }
     val glassMode=design==CampusDesignTheme.LIQUID_GLASS
@@ -808,7 +810,7 @@ import cn.campora.app.school.*
                                     EmptyDailyPage(business, goLatest)
                                 } else DailyPager(dailyPager, dailyChannels) { dailyRoute ->
                                     AcademicDestination(dailyRoute, business, data, reference,
-                                        vm.schools, ::open, goLatest, downloadHandler.attachmentDownloadHandler)
+                                        vm.schools, ::open, goLatest, downloadHandler.attachmentDownloadHandler, attendanceCounts)
                                 }
                             }
                         }
@@ -816,7 +818,7 @@ import cn.campora.app.school.*
                     business.provider.services.tools.map { CampusNavigationPolicy.detailRoute(it.route) }.forEach { dailyRoute ->
                         campusPage(dailyRoute) {
                             AcademicDestination(dailyRoute, business, data, reference,
-                                vm.schools, ::open, goLatest, downloadHandler.attachmentDownloadHandler)
+                                vm.schools, ::open, goLatest, downloadHandler.attachmentDownloadHandler, attendanceCounts)
                         }
                     }
                     val registeredWebRoutes = buildSet {
@@ -1009,7 +1011,27 @@ import cn.campora.app.school.*
             if(motion.busy || motion.settled!=scene) Box(Modifier.fillMaxSize().blockChromeTouches().clearAndSetSemantics { })
         }
         sheetCourseId?.let { id ->
-            key(id) { CourseSheet(data,id,onDismiss={ sheetCourseId=null }) }
+            val currentWeek = remember(data) {
+                runCatching {
+                    val s = data.optJSONObject("academicSchedule")
+                    val start = java.time.LocalDate.parse(s?.text("termStart"))
+                    AcademicLogic.week(start, java.time.LocalDate.now(), s?.optInt("weeks") ?: 0) ?: 0
+                }.getOrDefault(0)
+            }
+            key(id) {
+                CourseSheet(
+                    data = data,
+                    id = id,
+                    attendanceRecords = attendanceRecords,
+                    currentWeek = currentWeek,
+                    onRecordAttendance = { courseName, kind ->
+                        vm.attendance.record(courseName, kind, currentWeek)
+                        toast.show("已记录${kind.label}：$courseName")
+                    },
+                    onDeleteAttendance = vm.attendance::delete,
+                    onDismiss = { sheetCourseId = null }
+                )
+            }
         }
         if(dailyChannelSheetOpen && dailyChannels.isNotEmpty()) {
             DailyChannelSheet(business.provider.channels,dailyChannels,vm::setDailyChannels) { dailyChannelSheetOpen=false }
@@ -1219,19 +1241,16 @@ import cn.campora.app.school.*
                     downloadsOnRequestClearAll={ confirmClearDownloads = true },
                     showLeftBadge = hasUnreadNotices || hasUnreadInbox,
                     onLeft={
-                        if(aiOpen) {
-                            aiOpen = false
-                        } else if(downloadsOpen) {
-                            downloadsOpen = false
-                        } else if(showOnboarding && onboardingStep != AuthFlowStep.WELCOME) {
-                            onboardingBackAction?.invoke()
-                        } else if(authOverlayShowing) {
-                            authOverlayBackAction?.invoke()
-                        } else if(route.startsWith("school_web/") && nav.previous!=null) {
-                            nav.popBackStack()
-                        } else {
-                            if(!settingsOpen && !scannerOpen && mainChrome) { if(!motion.busy) settleDrawer(true) }
-                            else mainCommitBack?.invoke()
+                        if (motion.busy || motion.settled != scene) return@CampusFixedHeader
+                        when {
+                            aiOpen -> aiOpen = false
+                            downloadsOpen -> downloadsOpen = false
+                            showOnboarding && onboardingStep != AuthFlowStep.WELCOME -> onboardingBackAction?.invoke()
+                            authOverlayShowing -> authOverlayBackAction?.invoke()
+                            settingsOpen -> settingsHeader?.back?.invoke() ?: exitSettings()
+                            scannerOpen -> scannerOpen = false
+                            mainChrome -> settleDrawer(true)
+                            nav.previous != null -> nav.popBackStack()
                         }
                     },
                     onGo=goLatest

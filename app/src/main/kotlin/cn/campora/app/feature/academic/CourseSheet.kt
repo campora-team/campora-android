@@ -1,6 +1,7 @@
 package cn.campora.app.feature.academic
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -10,10 +11,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -57,7 +62,15 @@ internal object CourseSheetInfo {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun CourseSheet(data: JSONObject, id: String, onDismiss: () -> Unit) {
+@Composable internal fun CourseSheet(
+    data: JSONObject,
+    id: String,
+    attendanceRecords: List<AttendanceRecord> = emptyList(),
+    currentWeek: Int = 0,
+    onRecordAttendance: ((courseName: String, kind: AttendanceKind) -> Unit)? = null,
+    onDeleteAttendance: ((String) -> Unit)? = null,
+    onDismiss: () -> Unit
+) {
     val schedule = data.optJSONObject("academicSchedule")
     val course = schedule?.optJSONArray("courses").objects().firstOrNull { it.text("id") == id }
     val name = course?.text("name").orEmpty().ifBlank { if (course == null) "未找到该课程" else "未命名课程" }
@@ -151,6 +164,111 @@ internal object CourseSheetInfo {
                             fontSize = 12.sp,
                             color = colors.onSurfaceVariant
                         )
+                    }
+                    if (onRecordAttendance != null) {
+                        val courseKey = normalizeAttendanceCourseKey(name)
+                        val courseRecords = remember(attendanceRecords, courseKey) {
+                            attendanceRecords.filter { it.courseKey == courseKey }.sortedByDescending { it.timestampMs }
+                        }
+                        val absCount = courseRecords.count { it.kind == AttendanceKind.ABSENCE }
+                        val rollCount = courseRecords.count { it.kind == AttendanceKind.ROLL_CALL }
+                        HorizontalDivider(
+                            Modifier.padding(top = 12.dp, bottom = 12.dp, end = 6.dp),
+                            thickness = .5.dp,
+                            color = CampusPalette.divider(dark)
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(end = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(Color(0xFFFCECEB))
+                                    .border(0.6.dp, Color(0xFFC83E37).copy(alpha = 0.16f), RoundedCornerShape(13.dp))
+                                    .campusClickable(role = Role.Button) {
+                                        onRecordAttendance(name, AttendanceKind.ABSENCE)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    if (absCount > 0) "记旷课 · $absCount" else "记旷课",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFC83E37)
+                                )
+                            }
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(Color(0xFFE6F0ED))
+                                    .border(0.6.dp, Color(0xFF0E4F43).copy(alpha = 0.14f), RoundedCornerShape(13.dp))
+                                    .campusClickable(role = Role.Button) {
+                                        onRecordAttendance(name, AttendanceKind.ROLL_CALL)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    if (rollCount > 0) "记点名 · $rollCount" else "记点名",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF0E4F43)
+                                )
+                            }
+                        }
+                        if (courseRecords.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            Column(
+                                Modifier.fillMaxWidth().padding(end = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                courseRecords.take(6).forEach { rec ->
+                                    val isAbs = rec.kind == AttendanceKind.ABSENCE
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(CampusPalette.control(dark).copy(alpha = 0.55f))
+                                            .padding(start = 10.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            rec.kind.label,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isAbs) Color(0xFFC83E37) else Color(0xFF0E4F43)
+                                        )
+                                        Text(
+                                            if (rec.week > 0) "第 ${rec.week} 周 · ${rec.date}" else rec.date,
+                                            Modifier.weight(1f),
+                                            fontSize = 12.sp,
+                                            color = colors.onSurfaceVariant
+                                        )
+                                        if (onDeleteAttendance != null) {
+                                            Box(
+                                                Modifier
+                                                    .size(24.dp)
+                                                    .clip(CircleShape)
+                                                    .campusClickable(role = Role.Button) { onDeleteAttendance(rec.id) },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Close,
+                                                    "删除考勤记录",
+                                                    tint = colors.onSurfaceVariant,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

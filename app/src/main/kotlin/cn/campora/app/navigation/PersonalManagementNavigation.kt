@@ -8,7 +8,7 @@ internal sealed interface SchoolSelectionDestination {
 
 /** Management pages share the existing renderer, but not the Settings root. */
 internal object PersonalManagementNavigation {
-    fun isSchoolPage(page:String)=page in setOf("学校","选择学校","切换学校","统一身份认证","教务查询","认证错误码说明")
+    fun isSchoolPage(page:String)=page in setOf("学校","选择学校","切换学校","统一身份认证","教务查询","本地信息","认证错误码说明")
     fun section(route:String,schoolId:String):String? {
         val selected=CampusSchools.isSelected(schoolId)
         return when(route) {
