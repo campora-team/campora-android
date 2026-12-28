@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -34,24 +35,19 @@ import java.time.format.DateTimeFormatter
 internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable internal fun HomeGlyph(icon: ImageVector) {
-    val dark = LocalCampusDark.current
-    Box(
-        Modifier.size(44.dp)
-            .background(if (dark) CampusPalette.control(dark) else CampusPalette.background(dark), RoundedCornerShape(14.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
-    }
+    Icon(icon, null, tint = Color.Unspecified, modifier = Modifier.size(24.dp))
 }
 
 @Composable internal fun HomeSource(label: String) {
     CampusHintNote(label, fontSize = CampusTypography.badge.fontSize, lineHeight = CampusTypography.caption.lineHeight)
 }
 
-@Composable internal fun HomeLessonCard(lesson: HomeLesson, now: ZonedDateTime, source: String?) {
-    val dark = LocalCampusDark.current
-    val muted = CampusPalette.muted(dark)
-    val green = CampusPalette.success(dark)
+@Composable internal fun HomeLessonCard(
+    lesson: HomeLesson,
+    now: ZonedDateTime,
+    source: String?,
+    nextLesson: HomeLesson? = null
+) {
     val ongoing = HomeDashboardLogic.state(lesson, now) == HomeLessonState.ONGOING
     val today = lesson.date == now.toLocalDate()
     val title = when {
@@ -62,64 +58,125 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
     val mins = HomeDashboardLogic.minutesUntil(lesson, now)
     val duration = Duration.between(lesson.start, lesson.end).seconds.coerceAtLeast(1)
     val left = Duration.between(now.toLocalTime(), lesson.end).seconds.coerceIn(0, duration)
-    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val ivory = Color(0xFFFAF8F2)
+    val mint = Color(0xFF6EE7B7)
+    val heroShape = CampusShapes.heroCard
+    val heroBrush = Brush.linearGradient(
+        listOf(Color(0xFF0E4F43), Color(0xFF166556))
+    )
+    Column(
+        Modifier.fillMaxWidth()
+            .campusShadow(CampusElevation.Content, CampusShapes.heroCardRadius, strength = 0.8f)
+            .clip(heroShape)
+            .background(heroBrush)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                Modifier.background(
-                    if (today) green.copy(alpha = if (dark) .18f else .10f) else CampusPalette.control(dark),
-                    CampusShapes.pill
-                ).padding(horizontal = 10.dp, vertical = 4.dp),
+                Modifier.background(Color.White.copy(alpha = 0.16f), CampusShapes.pill)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (ongoing) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(green))
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(mint))
                 }
                 Text(
                     title,
                     style = CampusTypography.caption.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (today) green else CampusPalette.ink(dark)
+                    color = ivory
                 )
             }
             if (today) {
                 val countdown = if (ongoing) "距下课 " + HomeDashboardLogic.countdown((left + 59) / 60)
                 else "距上课 " + HomeDashboardLogic.countdown(mins)
-                Text(countdown, Modifier.weight(1f), style = CampusTypography.caption, color = muted, textAlign = TextAlign.End)
+                Text(
+                    countdown,
+                    Modifier.weight(1f),
+                    style = CampusTypography.caption.copy(fontFeatureSettings = "tnum"),
+                    color = ivory.copy(alpha = 0.85f),
+                    textAlign = TextAlign.End
+                )
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = muted, modifier = Modifier.size(18.dp))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = ivory.copy(alpha = 0.72f), modifier = Modifier.size(18.dp))
         }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Spacer(
-                Modifier.padding(vertical = 3.dp)
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .background(courseColor(lesson.name), CampusShapes.pill)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                lesson.name,
+                style = CampusTypography.coreValue.copy(
+                    fontSize = 21.sp,
+                    lineHeight = 27.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp
+                ),
+                color = ivory,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    lesson.name,
-                    style = CampusTypography.coreValue.copy(
-                        fontSize = 22.sp,
-                        lineHeight = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.4).sp
-                    ),
-                    color = CampusPalette.ink(dark),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+            val meta = listOf(
+                "${lesson.start.format(homeTimeFormat)} – ${lesson.end.format(homeTimeFormat)}",
+                lesson.room
+            ).filter { it.isNotBlank() }.joinToString(" · ")
+            Text(
+                meta,
+                style = CampusTypography.secondaryBody.copy(fontFeatureSettings = "tnum"),
+                color = ivory.copy(alpha = 0.80f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (ongoing) {
+            Box(
+                Modifier.fillMaxWidth().height(4.dp).clip(CampusShapes.pill).background(Color.White.copy(alpha = 0.20f))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth((1f - left.toFloat() / duration).coerceIn(0f, 1f))
+                        .fillMaxHeight().clip(CampusShapes.pill).background(mint)
                 )
-                HomeDetail(SettingsGlyphs.clock, "${lesson.start.format(homeTimeFormat)} – ${lesson.end.format(homeTimeFormat)}")
-                if (lesson.room.isNotBlank()) HomeDetail(SettingsGlyphs.location, lesson.room)
+            }
+        } else if (today && mins <= 60) {
+            Box(
+                Modifier.fillMaxWidth().height(4.dp).clip(CampusShapes.pill).background(Color.White.copy(alpha = 0.20f))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth((1f - mins / 60f).coerceIn(0f, 1f))
+                        .fillMaxHeight().clip(CampusShapes.pill).background(mint)
+                )
             }
         }
-        if (ongoing) HomeProgress(1f - left.toFloat() / duration, green)
-        else if (today && mins <= 60) HomeProgress(1f - mins / 60f, green)
+        if (nextLesson != null) {
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(Color.White.copy(alpha = 0.16f)))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "下节 · ${nextLesson.start.format(homeTimeFormat)} ${nextLesson.name}",
+                    style = CampusTypography.caption.copy(fontFeatureSettings = "tnum"),
+                    color = ivory.copy(alpha = 0.84f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (nextLesson.room.isNotBlank()) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        nextLesson.room,
+                        style = CampusTypography.caption,
+                        color = ivory.copy(alpha = 0.72f),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
         if (source != null) HomeSource(source)
     }
 }
@@ -144,7 +201,7 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
         modifier.fillMaxWidth()
             .clip(shape)
             .background(fill)
-            .then(if (stroke.alpha > 0f) Modifier.border(CampusSpacing.dividerThickness, stroke, shape) else Modifier)
+            .then(if (stroke.alpha > 0f) Modifier.border(0.6.dp, stroke, shape) else Modifier)
             .then(click)
     ) { content() }
 }

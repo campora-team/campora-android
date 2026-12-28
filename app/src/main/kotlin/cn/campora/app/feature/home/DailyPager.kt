@@ -189,7 +189,7 @@ internal val LocalDailyPage = staticCompositionLocalOf { false }
     val labelHeights = remember(channels) { mutableStateMapOf<Int, Int>() }
     val arrowSlotDp = 30.dp
     val arrowSlotPx = with(density) { arrowSlotDp.toPx() }
-    val activeInk = CampusPalette.tabInk(dark, true, glass, ink)
+    val activeInk = CampusPalette.lightAccent
     val inactiveInk = CampusPalette.tabInk(dark, false, glass, ink)
     val backAlpha by remember(scroll, arrowSlotPx, channels) {
         derivedStateOf {

@@ -3,24 +3,24 @@ package cn.campora.app.design
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-/** Campora's light-only neutral palette:
- * #F2F2F7 grouped canvas + borderless crisp #FFFFFF cards + high-contrast #1C1C1E ink. */
+/** Campora's Editorial Campus light-only palette:
+ * #F5F4F0 warm paper canvas + crisp #FFFFFF cards with 0.6dp warm hairline + #0E4F43 pine anchor. */
 internal object CampusPalette {
-    val lightBackground = Color(0xFFF2F2F7)
+    val lightBackground = Color(0xFFF5F4F0)
     val lightCard = Color.White
     val lightPanel = Color.White
-    val lightControl = Color(0xFFE5E5EA)
-    // Whisper-soft classic bottom tab highlight pill on #F2F2F7
-    val lightSelected = Color(0xFFE5E5EC)
+    val lightControl = Color(0xFFE8E6DF)
+    // Warm soft pill highlight matching the paper canvas
+    val lightSelected = Color(0xFFECEAE3)
     val lightInk = Color(0xFF1C1C1E)
     val lightMuted = Color(0xFF6E6E73)
     val lightInactiveGlyph = Color(0xFF86868B)
-    val lightOutline = Color(0xFFE5E5EA)
-    val lightOutlineStrong = Color(0xFFC7C7CC)
-    val lightAccent = Color(0xFF1C1C1E)
+    val lightOutline = Color(0xFFE6E4DD)
+    val lightOutlineStrong = Color(0xFFC9C6BC)
+    val lightAccent = Color(0xFF0E4F43)
     val lightOnAccent = Color.White
-    val lightAccentContainer = Color(0xFFE5E5EA)
-    val lightOnAccentContainer = Color(0xFF1C1C1E)
+    val lightAccentContainer = Color(0xFFE6F0ED)
+    val lightOnAccentContainer = Color(0xFF0E4F43)
 
     fun background(dark: Boolean = false) = lightBackground
     fun card(dark: Boolean = false) = lightCard
@@ -37,7 +37,7 @@ internal object CampusPalette {
     fun onAccentContainer(dark: Boolean = false) = lightOnAccentContainer
 
     // Shared semantic colors (consistent across all pages)
-    val lightSuccess = Color(0xFF187449)
+    val lightSuccess = Color(0xFF0E4F43)
     val lightWarning = Color(0xFFB7790A)
     val lightDanger = Color(0xFFC93428)
 
@@ -54,11 +54,11 @@ internal object CampusPalette {
     fun pressed(dark: Boolean = false) = Color.Black.copy(alpha = .05f)
     fun selectedState(dark: Boolean = false) = lightSelected
 
-    /** Borderless pure white cards on light #F2F2F7 canvas. */
-    fun cardBorder(dark: Boolean = false): Color = Color.Transparent
+    /** Crisp 0.6dp warm hairline on pure white cards against the #F5F4F0 paper canvas. */
+    fun cardBorder(dark: Boolean = false): Color = Color(0xFF1C1C1E).copy(alpha = 0.055f)
     fun cardBorderBrush(dark: Boolean = false): Brush? = null
     /** Ultra-crisp inset row divider matching Campora design tokens. */
-    fun divider(dark: Boolean = false): Color = Color.Black.copy(alpha = .07f)
+    fun divider(dark: Boolean = false): Color = Color(0xFF1C1C1E).copy(alpha = 0.07f)
 
     // Shared blue for links and actions. The glass tab lens uses the classic foreground.
     fun glassNavigationAccent(dark: Boolean = false): Color = Color(0xFF007AFF)

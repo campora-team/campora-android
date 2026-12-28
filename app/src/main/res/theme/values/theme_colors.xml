@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Canonical Campora light neutral palette tokens; synced 1:1 with CampusPalette.kt. -->
-    <color name="theme_light_background">#FFF2F2F7</color>
+    <!-- Canonical Campora Editorial Campus light palette tokens; synced 1:1 with CampusPalette.kt. -->
+    <color name="theme_light_background">#FFF5F4F0</color>
     <color name="theme_light_card">#FFFFFFFF</color>
     <color name="theme_light_panel">#FFFFFFFF</color>
-    <color name="theme_light_control">#FFE5E5EA</color>
-    <color name="theme_light_selected">#FFE5E5EC</color>
+    <color name="theme_light_control">#FFE8E6DF</color>
+    <color name="theme_light_selected">#FFECEAE3</color>
     <color name="theme_light_ink">#FF1C1C1E</color>
     <color name="theme_light_muted">#FF6E6E73</color>
     <color name="theme_light_inactive_glyph">#FF86868B</color>
-    <color name="theme_light_outline">#FFE5E5EA</color>
-    <color name="theme_light_outline_strong">#FFC7C7CC</color>
-    <color name="theme_light_accent">#FF1C1C1E</color>
+    <color name="theme_light_outline">#FFE6E4DD</color>
+    <color name="theme_light_outline_strong">#FFC9C6BC</color>
+    <color name="theme_light_accent">#FF0E4F43</color>
     <color name="theme_light_on_accent">#FFFFFFFF</color>
-    <color name="theme_light_accent_container">#FFE5E5EA</color>
-    <color name="theme_light_on_accent_container">#FF1C1C1E</color>
+    <color name="theme_light_accent_container">#FFE6F0ED</color>
+    <color name="theme_light_on_accent_container">#FF0E4F43</color>
     <color name="theme_light_glass_nav_accent">#FF007AFF</color>
 </resources>

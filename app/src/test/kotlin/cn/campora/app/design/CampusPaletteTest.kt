@@ -11,14 +11,14 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
 class CampusPaletteTest {
-    @Test fun lightPaletteRemainsNeutralAndBorderless() {
-        assertEquals(Color(0xFFF2F2F7), CampusPalette.lightBackground)
+    @Test fun lightPaletteRemainsEditorialWarmAndCrisp() {
+        assertEquals(Color(0xFFF5F4F0), CampusPalette.lightBackground)
         assertEquals(Color.White, CampusPalette.lightCard)
         assertEquals(Color.White, CampusPalette.lightPanel)
-        assertEquals(Color(0xFFE5E5EA), CampusPalette.lightControl)
-        assertEquals(Color(0xFFE5E5EC), CampusPalette.lightSelected)
-        assertEquals(Color(0xFF1C1C1E), CampusPalette.lightAccent)
-        assertEquals(Color.Transparent, CampusPalette.cardBorder(false))
+        assertEquals(Color(0xFFE8E6DF), CampusPalette.lightControl)
+        assertEquals(Color(0xFFECEAE3), CampusPalette.lightSelected)
+        assertEquals(Color(0xFF0E4F43), CampusPalette.lightAccent)
+        assertEquals(Color(0xFF1C1C1E).copy(alpha = 0.055f), CampusPalette.cardBorder(false))
         assertNull(CampusPalette.cardBorderBrush(false))
         assertEquals(CampusPalette.lightSelected, CampusPalette.selected(CampusPalette.lightBackground))
         // Compatibility helpers always resolve to light mode tokens
@@ -33,7 +33,7 @@ class CampusPaletteTest {
         assertEquals(CampusPalette.lightInk, light.content)
         assertEquals(CampusPalette.lightMuted, light.secondaryContent)
         assertFalse(light.isDark)
-        assertEquals(Color(0xFF1C1C1E), CampusPalette.accent(false))
+        assertEquals(Color(0xFF0E4F43), CampusPalette.accent(false))
         assertEquals(Color(0xFF86868B), CampusPalette.tabInk(false, false, true, CampusPalette.lightInk))
         assertEquals(CampusPalette.lightInk, CampusPalette.tabInk(false, true, true, CampusPalette.lightInk))
         assertEquals(CampusPalette.lightInk, CampusPalette.tabInk(false, true, false, CampusPalette.lightInk))
@@ -62,7 +62,7 @@ class CampusPaletteTest {
     @Test fun settingsCapsuleUsesSmallAndLargeGeometry() {
         assertEquals(54.dp, SettingsCapsule.smallHeight)
         assertEquals(70.dp, SettingsCapsule.largeHeight)
-        assertEquals(27.dp, SettingsCapsule.corner)
+        assertEquals(16.dp, SettingsCapsule.corner)
         assertEquals(SettingsCapsule.smallHeight, SettingsCapsule.rowHeight(false))
         assertEquals(SettingsCapsule.largeHeight, SettingsCapsule.rowHeight(true))
     }
