@@ -86,4 +86,23 @@ class CosmeticModelsTest {
         assertNull(state.nameplates[1].bannerMotif)
         assertEquals(NameplateMotif.MOUNTAIN, state.nameplates[1].resolvedMotif())
     }
+
+    @Test fun parseCustomizableEmblemAndOptionalSerialNo() {
+        val raw = """
+            {
+              "nameplates": [
+                {"id": "p1", "name": "创世", "label": "Campora 创世", "lightFg": "#0E4F43", "emblem": "crown", "serialNo": "#0042"},
+                {"id": "p2", "name": "先锋", "label": "内测先锋", "lightFg": "#A87122", "iconKey": "北", "serialNo": null},
+                {"id": "p3", "name": "定制", "label": "定制", "lightFg": "#2B5074", "emblem": "https://cdn.example.com/crest.png"}
+              ]
+            }
+        """.trimIndent()
+        val state = CosmeticsCodec.parse(raw)
+        assertEquals("crown", state.nameplates[0].resolvedEmblem())
+        assertEquals("#0042", state.nameplates[0].serialNo)
+        assertEquals("北", state.nameplates[1].resolvedEmblem())
+        assertEquals("", state.nameplates[1].serialNo)
+        assertEquals("https://cdn.example.com/crest.png", state.nameplates[2].resolvedEmblem())
+        assertEquals("", state.nameplates[2].serialNo)
+    }
 }

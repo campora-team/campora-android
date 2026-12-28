@@ -104,6 +104,7 @@ private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun Schedule(
     data: JSONObject,
+    attendanceCounts: Map<String, Pair<Int, Int>> = emptyMap(),
     open: (String) -> Unit,
     go: (String) -> Unit
 ) {
@@ -242,6 +243,7 @@ private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
                     day = day,
                     now = now,
                     dayDueBadges = dayDueBadges,
+                    attendanceCounts = attendanceCounts,
                     onDueDayClick = { clickedDay ->
                         selectedDueDay = clickedDay
                         dueSheetOpen = true

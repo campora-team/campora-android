@@ -5,27 +5,35 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -158,7 +166,10 @@ internal fun AvatarRingOverlay(
     }
 }
 
-/** Renders a Brushed Metal Plate nameplate (拉丝金属小方牌) with micro-rivets and bevel highlights. */
+private val ExLibrisPaper = Color(0xFFFAF8F2)
+private val BuiltInEmblemKeys = setOf("pine", "spark", "crest", "star", "book", "crown", "leaf", "bolt")
+
+/** Renders a Scheme 6 Ex-Libris Ticket nameplate (典藏编号藏书票) with customizable emblem and optional serial number. */
 @Composable
 internal fun NameplateChip(
     nameplate: NameplateItem?,
@@ -166,61 +177,205 @@ internal fun NameplateChip(
     modifier: Modifier = Modifier
 ) {
     if (nameplate == null) return
-    val fgStart = Color(CosmeticsCodec.parseColorArgb(if (dark) nameplate.darkFgHex else nameplate.lightFgHex, 0xFF0E4F43L))
-    val rawEnd = Color(CosmeticsCodec.parseColorArgb(if (dark) nameplate.darkEndFgHex else nameplate.lightEndFgHex, fgStart.toArgb().toLong() and 0xFFFFFFFFL))
-    val sheenMid = if (fgStart == rawEnd) lerp(fgStart, Color.White, 0.26f) else rawEnd
-    val shape = RoundedCornerShape(6.dp)
-    val metalBrush = Brush.linearGradient(
-        0.0f to fgStart,
-        0.48f to sheenMid,
-        1.0f to fgStart
+    val fg = Color(CosmeticsCodec.parseColorArgb(if (dark) nameplate.darkFgHex else nameplate.lightFgHex, 0xFF0E4F43L))
+    val fgEnd = Color(
+        CosmeticsCodec.parseColorArgb(
+            if (dark) nameplate.darkEndFgHex else nameplate.lightEndFgHex,
+            fg.toArgb().toLong() and 0xFFFFFFFFL
+        )
     )
-    Box(
+    val shape = RoundedCornerShape(5.5.dp)
+    val tabBrush = if (fg == fgEnd) Brush.verticalGradient(listOf(fg, fg)) else Brush.verticalGradient(listOf(fg, fgEnd))
+    val emblem = nameplate.resolvedEmblem()
+    val serialNo = nameplate.serialNo.trim()
+
+    Row(
         modifier = modifier
+            .height(IntrinsicSize.Min)
             .clip(shape)
-            .background(metalBrush)
-            .border(0.75.dp, Color.White.copy(alpha = 0.32f), shape)
-            .drawWithContent {
-                drawContent()
-                val stroke = 0.8.dp.toPx()
-                drawLine(
-                    color = Color.White.copy(alpha = 0.36f),
-                    start = Offset(3.dp.toPx(), stroke / 2f),
-                    end = Offset(size.width - 3.dp.toPx(), stroke / 2f),
-                    strokeWidth = stroke
-                )
-                drawLine(
-                    color = Color.Black.copy(alpha = 0.18f),
-                    start = Offset(3.dp.toPx(), size.height - stroke / 2f),
-                    end = Offset(size.width - 3.dp.toPx(), size.height - stroke / 2f),
-                    strokeWidth = stroke
-                )
-            }
-            .padding(horizontal = 7.5.dp, vertical = 3.5.dp)
+            .background(ExLibrisPaper)
+            .border(0.75.dp, fg.copy(alpha = 0.28f), shape),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.5.dp)
+        // Left customizable emblem tab
+        Box(
+            Modifier
+                .width(20.dp)
+                .fillMaxHeight()
+                .background(tabBrush),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                Modifier.size(2.5.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.72f))
-            )
+            when {
+                emblem.startsWith("https://", ignoreCase = true) -> {
+                    AsyncImage(
+                        model = emblem,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                emblem.lowercase() in BuiltInEmblemKeys -> {
+                    NameplateEmblemGlyph(emblem.lowercase(), ExLibrisPaper, Modifier.size(11.dp))
+                }
+                else -> {
+                    Text(
+                        text = emblem.take(2),
+                        fontSize = 9.5.sp,
+                        lineHeight = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ExLibrisPaper,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        // Center label
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .padding(horizontal = 7.dp, vertical = 3.5.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
                 text = nameplate.label,
                 fontSize = 10.5.sp,
                 lineHeight = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.4.sp,
-                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.2.sp,
+                color = fg,
                 maxLines = 1
             )
+        }
+        // Optional right dashed-perforation serial number
+        if (serialNo.isNotEmpty()) {
+            Canvas(Modifier.width(1.dp).fillMaxHeight()) {
+                drawLine(
+                    color = fg.copy(alpha = 0.34f),
+                    start = Offset(size.width / 2f, 0f),
+                    end = Offset(size.width / 2f, size.height),
+                    strokeWidth = size.width,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f), 0f)
+                )
+            }
             Box(
-                Modifier.size(2.5.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.72f))
-            )
+                Modifier
+                    .fillMaxHeight()
+                    .background(lerp(ExLibrisPaper, fg, 0.08f))
+                    .padding(horizontal = 6.5.dp, vertical = 3.5.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = serialNo,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 9.5.sp,
+                    lineHeight = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                    color = lerp(fg, Color(0xFF1C1C1E), 0.22f),
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NameplateEmblemGlyph(key: String, tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val sx = size.width / 16f
+        val sy = size.height / 16f
+        val stroke = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val path = Path()
+        when (key) {
+            "pine" -> {
+                path.moveTo(8f * sx, 1.8f * sy)
+                path.lineTo(4f * sx, 7.2f * sy)
+                path.lineTo(6.4f * sx, 7.2f * sy)
+                path.lineTo(3.5f * sx, 11.5f * sy)
+                path.lineTo(12.5f * sx, 11.5f * sy)
+                path.lineTo(9.6f * sx, 7.2f * sy)
+                path.lineTo(12f * sx, 7.2f * sy)
+                path.close()
+                drawPath(path, tint, style = stroke)
+                drawLine(tint, Offset(8f * sx, 11.5f * sy), Offset(8f * sx, 14.2f * sy), strokeWidth = stroke.width, cap = StrokeCap.Round)
+            }
+            "spark" -> {
+                path.moveTo(8f * sx, 1.6f * sy)
+                path.lineTo(9.6f * sx, 6.4f * sy)
+                path.lineTo(14.4f * sx, 8f * sy)
+                path.lineTo(9.6f * sx, 9.6f * sy)
+                path.lineTo(8f * sx, 14.4f * sy)
+                path.lineTo(6.4f * sx, 9.6f * sy)
+                path.lineTo(1.6f * sx, 8f * sy)
+                path.lineTo(6.4f * sx, 6.4f * sy)
+                path.close()
+                drawPath(path, tint)
+            }
+            "crest" -> {
+                path.moveTo(8f * sx, 1.8f * sy)
+                path.lineTo(13f * sx, 3.7f * sy)
+                path.lineTo(13f * sx, 7.7f * sy)
+                path.cubicTo(13f * sx, 10.9f * sy, 10.9f * sx, 13.1f * sy, 8f * sx, 14.2f * sy)
+                path.cubicTo(5.1f * sx, 13.1f * sy, 3f * sx, 10.9f * sy, 3f * sx, 7.7f * sy)
+                path.lineTo(3f * sx, 3.7f * sy)
+                path.close()
+                drawPath(path, tint, style = stroke)
+                drawCircle(tint, radius = 1.4f * sx, center = Offset(8f * sx, 7.5f * sy))
+            }
+            "star" -> {
+                path.moveTo(8f * sx, 1.8f * sy)
+                path.lineTo(9.8f * sx, 5.7f * sy)
+                path.lineTo(14f * sx, 6.2f * sy)
+                path.lineTo(10.9f * sx, 9.1f * sy)
+                path.lineTo(11.7f * sx, 13.3f * sy)
+                path.lineTo(8f * sx, 11.2f * sy)
+                path.lineTo(4.3f * sx, 13.3f * sy)
+                path.lineTo(5.1f * sx, 9.1f * sy)
+                path.lineTo(2f * sx, 6.2f * sy)
+                path.lineTo(6.2f * sx, 5.7f * sy)
+                path.close()
+                drawPath(path, tint, style = stroke)
+            }
+            "book" -> {
+                path.moveTo(8f * sx, 4f * sy)
+                path.lineTo(2.5f * sx, 3f * sy)
+                path.lineTo(2.5f * sx, 12.2f * sy)
+                path.lineTo(8f * sx, 13.2f * sy)
+                path.lineTo(13.5f * sx, 12.2f * sy)
+                path.lineTo(13.5f * sx, 3f * sy)
+                path.close()
+                drawPath(path, tint, style = stroke)
+                drawLine(tint, Offset(8f * sx, 4f * sy), Offset(8f * sx, 13.2f * sy), strokeWidth = stroke.width)
+            }
+            "crown" -> {
+                path.moveTo(2.5f * sx, 11.5f * sy)
+                path.lineTo(3.5f * sx, 5f * sy)
+                path.lineTo(6.5f * sx, 8f * sy)
+                path.lineTo(8f * sx, 3.8f * sy)
+                path.lineTo(9.5f * sx, 8f * sy)
+                path.lineTo(12.5f * sx, 5f * sy)
+                path.lineTo(13.5f * sx, 11.5f * sy)
+                path.close()
+                drawPath(path, tint, style = stroke)
+            }
+            "leaf" -> {
+                path.moveTo(3f * sx, 13f * sy)
+                path.cubicTo(3f * sx, 6f * sy, 7.5f * sx, 2.5f * sy, 13.5f * sx, 2.5f * sy)
+                path.cubicTo(13.5f * sx, 8.5f * sy, 10f * sx, 13f * sy, 3f * sx, 13f * sy)
+                path.close()
+                drawPath(path, tint, style = stroke)
+                drawLine(tint, Offset(3.5f * sx, 12.5f * sy), Offset(9.5f * sx, 6.5f * sy), strokeWidth = 1.2.dp.toPx(), cap = StrokeCap.Round)
+            }
+            "bolt" -> {
+                path.moveTo(9.2f * sx, 1.8f * sy)
+                path.lineTo(3.8f * sx, 8.8f * sy)
+                path.lineTo(7.8f * sx, 8.8f * sy)
+                path.lineTo(6.8f * sx, 14.2f * sy)
+                path.lineTo(12.2f * sx, 7.2f * sy)
+                path.lineTo(8.2f * sx, 7.2f * sy)
+                path.close()
+                drawPath(path, tint)
+            }
         }
     }
 }

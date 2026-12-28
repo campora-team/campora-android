@@ -269,7 +269,7 @@ internal object CampusHeaderGeometry {
     }.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(68.dp)
         .padding(horizontal=16.dp,vertical=10.dp)) {
         Box(Modifier.align(Alignment.TopStart)) {
-            FixedHeaderDisc(fill,discBorder,discElevated,!drawerVisible && !menuClosing,if(scene.back || authFrac>0.5f) "返回" else "打开导航",onLeft,
+            FixedHeaderDisc(fill,discBorder,discElevated,!drawerVisible && !menuClosing && !motion.busy,if(scene.back || authFrac>0.5f) "返回" else "打开导航",onLeft,
                 Modifier) {
                 HeaderMorphIcon(HeaderGlyph.Menu,HeaderGlyph.Close,HeaderGlyph.Back,drawerProgress,{ maxOf(motion.value { if(it.header.back) 1f else 0f },authOverlayProgress().coerceIn(0f,1f)) },ink)
             }
@@ -350,9 +350,9 @@ internal object CampusHeaderGeometry {
                     FloatingMenuRow("帮助中心",ColorSettingsGlyphs.help,ink,coloredIcon=true) {
                         settings.menu.select { settings.open("https://github.com/campora-team/campora-android/blob/main/README.md") }
                     }
-                    FloatingMenuRow("使用条款",ColorSettingsGlyphs.terms,ink,coloredIcon=true) { settings.menu.select { settings.openSection("使用条款") } }
-                    FloatingMenuRow("隐私政策",ColorSettingsGlyphs.shield,ink,coloredIcon=true) { settings.menu.select { settings.openSection("隐私政策") } }
-                    FloatingMenuRow("开源许可",ColorSettingsGlyphs.code,ink,coloredIcon=true,last=true) { settings.menu.select { settings.openSection("开源许可") } }
+                    FloatingMenuRow("使用条款",ColorSettingsGlyphs.terms,ink,coloredIcon=true) { settings.menu.select { settings.open("https://campora.cn/terms") } }
+                    FloatingMenuRow("隐私政策",ColorSettingsGlyphs.shield,ink,coloredIcon=true) { settings.menu.select { settings.open("https://campora.cn/privacy") } }
+                    FloatingMenuRow("开源许可",ColorSettingsGlyphs.code,ink,coloredIcon=true,last=true) { settings.menu.select { settings.open("https://campora.cn/licenses") } }
                 }
             } else if(authInfoMenuEligible && settings!=null) {
                 CampusOverflowMenu(settings.menu.state,belowTrigger=true,menuWidth=272.dp) {
