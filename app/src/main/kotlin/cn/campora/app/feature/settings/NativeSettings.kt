@@ -565,15 +565,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                                 }
                             }
                             SettingsCapsuleDivider()
-                            key(selectedSchool.id) {
-                                GeneralChoiceRow("常用校区",schoolCampus,availableCampuses,
-                                    ink,muted,enabled=hasSchool && !schoolBusy,
-                                    emptyLabel=campusLabel,onSelect={vm.campus(it)})
-                            }
-                            SettingsCapsuleDivider()
-                            val absCount = attendanceRecords.count { it.kind == cn.campora.app.feature.academic.AttendanceKind.ABSENCE }
-                            val rollCount = attendanceRecords.count { it.kind == cn.campora.app.feature.academic.AttendanceKind.ROLL_CALL }
-                            val localSummary = if (absCount == 0 && rollCount == 0) "暂无记录" else "旷课 $absCount · 点名 $rollCount"
+                            val localSummary = cn.campora.app.feature.academic.attendanceSummaryLabel(attendanceRecords)
                             Row(Modifier.fillMaxWidth().settingsRowHeight()
                                 .campusClickable(enabled=hasSchool && !schoolBusy,role=Role.Button) { openSection("本地信息") }
                                 .padding(horizontal=SettingsCapsule.horizontal,vertical=SettingsCapsule.vertical),
@@ -582,6 +574,15 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                                 Text(localSummary,fontSize=14.sp,color=muted)
                                 Spacer(Modifier.width(7.dp))
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,null,tint=muted,modifier=Modifier.size(22.dp))
+                            }
+                        }
+                    }
+                    item(key="school-campus") {
+                        AccountCard(panel,outline) {
+                            key(selectedSchool.id) {
+                                GeneralChoiceRow("常用校区",schoolCampus,availableCampuses,
+                                    ink,muted,enabled=hasSchool && !schoolBusy,
+                                    emptyLabel=campusLabel,onSelect={vm.campus(it)})
                             }
                         }
                     }
@@ -803,11 +804,11 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                             SettingsCapsuleDivider()
                             AboutMenuRow("帮助中心",ink,muted,external=true) { open("https://github.com/campora-team/campora-android/blob/main/README.md") }
                             SettingsCapsuleDivider()
-                            AboutMenuRow("使用条款",ink,muted,external=true) { open("https://campora.cn/terms") }
+                            AboutMenuRow("使用条款",ink,muted) { open("https://campora.cn/terms") }
                             SettingsCapsuleDivider()
-                            AboutMenuRow("隐私政策",ink,muted,external=true) { open("https://campora.cn/privacy") }
+                            AboutMenuRow("隐私政策",ink,muted) { open("https://campora.cn/privacy") }
                             SettingsCapsuleDivider()
-                            AboutMenuRow("开源许可",ink,muted,external=true) { open("https://campora.cn/licenses") }
+                            AboutMenuRow("开源许可",ink,muted) { open("https://campora.cn/licenses") }
                         }
                     }
                     item(key="about-footer") {

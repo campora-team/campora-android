@@ -32,11 +32,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -480,33 +477,11 @@ internal fun academicTermLabel(term: String, currentTermHint: String = ""): Stri
     }
 }
 
-@Composable internal fun AcademicRefreshStatus(state: MobileAcademicState, kind: MobileQuery, onRefresh: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        val active = kind in state.activeQueries
-        Text(
-            when {
-                active -> "刷新中"
-                kind in state.failedQueries -> "刷新失败"
-                kind in state.completedQueries -> "刷新完成"
-                else -> ""
-            },
-            Modifier.weight(1f),
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        IconButton(interactionSource = rememberCampusPressSource(), enabled = !state.busy, onClick = onRefresh) {
-            if (active) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Icon(Icons.Default.Refresh, "刷新")
-        }
-    }
-}
-
 @Composable internal fun Grades(
     data: JSONObject,
     mobile: MobileAcademicState,
     repo: AcademicProvider,
-    campus: String,
-    open: (String) -> Unit
+    campus: String
 ) {
-    GradesPage(data, mobile, repo, campus, open)
+    GradesPage(data, mobile, repo, campus)
 }

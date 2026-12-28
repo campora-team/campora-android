@@ -37,7 +37,7 @@ internal fun AcademicDestination(
                 open = open,
                 go = go
             )
-            "grades" -> academic?.let { Grades(data, mobile, it, campus, open) }
+            "grades" -> academic?.let { Grades(data, mobile, it, campus) }
             "rooms" -> Rooms(data, campus, open, mobile = mobile, repo = academic)
             "exams" -> AcademicExamsPage(
                 data = data,

@@ -92,7 +92,12 @@ class AppIconTest {
         assertEquals(R.xml.ui_ic_tab_my, ClassicTabVectors.resId("my"))
 
         val assetsRoot = File("src/main/assets")
-        assertEquals(setOf("legal", "school"), assetsRoot.listFiles()?.map { it.name }?.toSet())
+        assertEquals(setOf("legal", "school", "web"), assetsRoot.listFiles()?.map { it.name }?.toSet())
+        val webRoot = File(assetsRoot, "web")
+        assertEquals(setOf("load_failed.html"), webRoot.listFiles()?.map { it.name }?.toSet())
+        val failurePage = File(webRoot, "load_failed.html")
+        assertTrue(failurePage.isFile)
+        assertTrue(failurePage.readText().contains("href=\"campora-retry://reload\""))
         assertTrue(File("src/main/assets/school/bupt/campus_reference.json").isFile)
         assertTrue(File("src/main/assets/school/bupt/map_shahe.webp").isFile)
         assertTrue(File("src/main/assets/school/bupt/map_xitucheng.webp").isFile)

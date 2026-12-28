@@ -17,7 +17,7 @@
 
 - **应用入口与导航动效**：`MainActivity`、`BusinessNavigation`（四独立返回栈主标签：`主页 / 日常 / 功能 / 我的`）、`CampusMotionController`（Campus Motion 2.1 单控制器镜像转场）、`PushDrawerMotion`（左上角 80% 宽侧推面板）、`PageScrollMemory`。
 - **设计系统与导航**：浅色和深色外观共用设计规范。底部标签栏可选择经典或 Liquid Glass 样式，玻璃效果仅作用于标签栏。详见 [Liquid Glass](LIQUID_GLASS.md)。
-- **设置、法务与系统能力**：`NativeSettings`（独立全屏设置覆盖层、IME 联动搜索与顶部溢出菜单）、`LegalWebPage`（内置法务文档原生 Compose 阅读器）、`AppIcon`（`.LauncherDark` / `.LauncherLight` 桌面图标别名延迟切换）、`CampusScanner`（原生相机 + 相册选图 ZXing 扫码）。
+- **设置、法务与系统能力**：`NativeSettings`（独立全屏设置覆盖层、IME 联动搜索与顶部溢出菜单）、`LegalBrowser`（App 内打开官网使用条款、隐私政策和开源许可，主文档加载失败时与北邮网页共用本地 `web/load_failed.html`，轻触重试）、`AppIcon`（`.LauncherDark` / `.LauncherLight` 桌面图标别名延迟切换）、`CampusScanner`（原生相机 + 相册选图 ZXing 扫码）。
 - **云端账户与多高校业务**：
   - `CamporaCloudApi`：对接 `https://api.campora.cn` 的统一 Campora ID（邮箱/密码 + QQ 登录、资料与头像同步、设备会话管理、版本检查与首页公告）。
   - `QqAccountRepository` / `QqSessionStore`：QQ Connect SDK 3.5.20 集成、合规勾选门控与 AndroidKeyStore AES-GCM 本地加密会话。
@@ -41,7 +41,7 @@
 - `cn.campora.app.feature.academic` — 课程表（`AcademicPages`）、考试（`AcademicExamsPage`）、课程详情抽屉与教务逻辑
 - `cn.campora.app.feature.home` — 首页仪表盘、日常频道页、通用页面原语（`CampusPagePrimitives`）、校园服务枢纽（`CampusHubPages`）与地图灯箱
 - `cn.campora.app.feature.account` — Campora ID 账户页（`CampusAppAccountPage`）、资料编辑页与账户弹窗组件（`CampusAccountDialogs`）
-- `cn.campora.app.feature.settings` — 独立全屏设置页与原生法务阅读器
+- `cn.campora.app.feature.settings` — 独立全屏设置页与官网法务网页查看器
 - `cn.campora.app.feature.scanner` — 相机/相册扫码与码制解析
 - `cn.campora.app.reminder` — 本地通知、日程计划与 OriginOS SuperX 适配
 

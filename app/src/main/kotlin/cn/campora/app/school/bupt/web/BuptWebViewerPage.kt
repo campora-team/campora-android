@@ -78,12 +78,19 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
 
     var renderer by remember { mutableIntStateOf(0) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    var loadError by remember(initialUrl) { mutableStateOf("") }
+    var loadFailed by remember(initialUrl) { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
-    var currentUrl by remember { mutableStateOf(initialUrl) }
+    var currentUrl by remember(initialUrl) { mutableStateOf(initialUrl) }
     var canGoBack by remember { mutableStateOf(false) }
     var pendingFileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
+
+    fun retryPage() {
+        loadFailed = false
+        BuptWebSessionBridge.syncCookies(ssoCookies)
+        val view = webViewRef
+        if (view == null) renderer++ else view.reload()
+    }
 
     val fileChooserLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -121,10 +128,6 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
         onDispose {
             pendingFileCallback?.onReceiveValue(null)
             pendingFileCallback = null
-            webViewRef?.setDownloadListener(null)
-            webViewRef?.stopLoading()
-            webViewRef?.destroy()
-            webViewRef = null
         }
     }
 
@@ -165,10 +168,7 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                 Modifier.size(38.dp).clip(RoundedCornerShape(50)).background(card)
                     .then(if (border.alpha > 0f) Modifier.border(.5.dp, border, RoundedCornerShape(50)) else Modifier)
                     .campusClickable(role = Role.Button) {
-                        loadError = ""
-                        BuptWebSessionBridge.syncCookies(ssoCookies)
-
-                        webViewRef?.reload()
+                        retryPage()
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -275,7 +275,7 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
 
                         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                             loading = true
-                            loadError = ""
+                            loadFailed = false
                             if (!url.isNullOrBlank()) currentUrl = url
                             canGoBack = view?.canGoBack() == true
 
@@ -307,8 +307,16 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                         ) {
                             if (request?.isForMainFrame == true) {
                                 loading = false
-                                val desc = error?.description?.toString().orEmpty().trim()
-                                loadError = if (desc.isNotBlank()) "网页暂时无法打开（$desc）" else "网页暂时无法打开，请检查网络或校园网连接"
+                                loadFailed = true
+                            }
+                        }
+
+                        override fun onReceivedHttpError(
+                            view: WebView, request: WebResourceRequest, response: WebResourceResponse
+                        ) {
+                            if (request.isForMainFrame) {
+                                loading = false
+                                loadFailed = true
                             }
                         }
 
@@ -318,8 +326,10 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                             error: SslError?
                         ) {
                             handler?.cancel()
-                            loading = false
-                            loadError = "站点安全证书校验失败，可尝试在系统浏览器中打开"
+                            if (error?.url == currentUrl) {
+                                loading = false
+                                loadFailed = true
+                            }
                         }
 
                         override fun onRenderProcessGone(
@@ -328,8 +338,7 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                         ): Boolean {
                             loading = false
                             webViewRef = null
-                            view?.destroy()
-                            loadError = "网页渲染进程已中断，请点击重试"
+                            loadFailed = true
                             return true
                         }
 
@@ -349,36 +358,16 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                 }
             },
             onRelease = { view ->
-                view.setDownloadListener(null)
-                view.stopLoading()
-                (view.parent as? android.view.ViewGroup)?.removeView(view)
+                if (webViewRef === view) {
+                    webViewRef = null
+                    view.setDownloadListener(null)
+                    view.stopLoading()
+                }
                 view.destroy()
-                if (webViewRef === view) webViewRef = null
             }
         )
         }
-        if (loadError.isNotBlank()) {
-            Box(
-                Modifier.fillMaxSize()
-                    .background(bg)
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CampusEmptyState(
-                    title = "无法打开页面",
-                    subtitle = loadError,
-                    icon = SettingsGlyphs.info,
-                    actionLabel = "重新加载",
-                    onAction = {
-                        loadError = ""
-                        BuptWebSessionBridge.syncCookies(ssoCookies)
-
-                        if (webViewRef == null) renderer++
-                        webViewRef?.loadUrl(initialUrl)
-                    }
-                )
-            }
-        }
+        if (loadFailed) WebFailurePage(onRetry = ::retryPage)
         }
     }
 }

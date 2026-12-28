@@ -247,7 +247,15 @@ import cn.campora.app.school.*
         }
     }
     var confirmClearDownloads by remember { mutableStateOf(false) }
-    fun open(url:String) { runCatching { CustomTabsIntent.Builder().build().launchUrl(context,url.toUri()) }.recoverCatching { context.startActivity(Intent(Intent.ACTION_VIEW,url.toUri())) }.onFailure { toast.show("无法打开外部链接", isError = true) } }
+    var legalUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    fun openExternal(url:String) { runCatching { CustomTabsIntent.Builder().build().launchUrl(context,url.toUri()) }.recoverCatching { context.startActivity(Intent(Intent.ACTION_VIEW,url.toUri())) }.onFailure { toast.show("无法打开外部链接", isError = true) } }
+    fun open(url: String) {
+        if (legalPageTitle(url) != null) {
+            focusManager.clearFocus(force = true)
+            keyboard?.hide()
+            legalUrl = url
+        } else openExternal(url)
+    }
     // Keep the underlying stack and all pager/scroll positions while viewing a lesson.
     val canViewCourse=CampusBusinessPolicy.gate(business,"schedule")==AccessGate.OPEN
     var sheetCourseId by remember(business.scopeKey,canViewCourse) { mutableStateOf<String?>(null) }
@@ -856,7 +864,10 @@ import cn.campora.app.school.*
                             onConsumePendingImport = vm::consumePendingShareImport
                         )
                     }
-                    campusPage("my") { MyPage(qqState.profile,business,{ goLatest(it) },scopedCosmetics) }
+                    campusPage("my") {
+                        MyPage(qqState.profile, business, { goLatest(it) }, scopedCosmetics,
+                            remember(attendanceRecords) { attendanceSummaryLabel(attendanceRecords) })
+                    }
                     campusPage("notices") { GatedBusiness(business,"notices",{goLatest(it)}) { Notices(reference,::open,{goLatest(it)},business.provider.services.noticePage(business.identity != null)) } }
                     BusinessNavigation.groups.forEach { group ->
                         campusPage(group.route) {
@@ -1309,6 +1320,9 @@ import cn.campora.app.school.*
                     }
                 }
             )
+        }
+        legalUrl?.let { url ->
+            LegalBrowser(url, onExternal = ::openExternal, onClose = { legalUrl = null })
         }
         val forceUpdateInfo=cloudMeta.versionInfo?.takeIf { it.requiresForceUpdate(BuildConfig.VERSION_CODE) }
         if(forceUpdateInfo!=null) SchoolConfirmationCard(

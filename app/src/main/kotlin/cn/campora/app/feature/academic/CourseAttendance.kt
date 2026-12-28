@@ -83,6 +83,13 @@ internal fun summarizeAttendanceByCourse(records: List<AttendanceRecord>): List<
                 .thenByDescending { it.records.firstOrNull()?.timestampMs ?: 0L }
         )
 
+internal fun attendanceSummaryLabel(records: List<AttendanceRecord>): String {
+    if (records.isEmpty()) return "暂无记录"
+    val absences = records.count { it.kind == AttendanceKind.ABSENCE }
+    val calls = records.count { it.kind == AttendanceKind.ROLL_CALL }
+    return "旷课 $absences · 点名 $calls"
+}
+
 internal fun attendanceCountsByCourse(records: List<AttendanceRecord>): Map<String, Pair<Int, Int>> =
     records.groupBy { it.courseKey }.mapValues { (_, list) ->
         list.count { it.kind == AttendanceKind.ABSENCE } to

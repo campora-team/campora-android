@@ -32,7 +32,8 @@ import cn.campora.app.school.CampusSchools
     profile: QqProfile?,
     business: CampusBusinessContext,
     go: (String) -> Unit,
-    cosmetics: cn.campora.app.data.UserCosmeticsState = cn.campora.app.data.UserCosmeticsState()
+    cosmetics: cn.campora.app.data.UserCosmeticsState = cn.campora.app.data.UserCosmeticsState(),
+    localSummary: String = "暂无记录"
 ) {
     val school = business.school
     val identity = business.identity
@@ -164,6 +165,16 @@ import cn.campora.app.school.CampusSchools
                             onClick = { go("my/academic") }
                         )
                     }
+                    CampusDivider()
+                    CampusListRow(
+                        icon = ColorSettingsGlyphs.database,
+                        iconTint = Color.Unspecified,
+                        title = "本地信息",
+                        status = localSummary,
+                        statusColor = muted,
+                        trailing = CampusRowTrailing.NONE,
+                        onClick = { go("my/local") }
+                    )
                 }
             }
         }
