@@ -9,8 +9,8 @@ android {
         applicationId = "cn.campora.app"
         minSdk = 31
         targetSdk = 36
-        versionCode = 187
-        versionName = "1.3.93"
+        versionCode = 188
+        versionName = "1.3.94"
         val apiBaseUrl=System.getenv("CAMPORA_API_BASE_URL").orEmpty().trim().trimEnd('/').ifBlank { "https://api.campora.cn" }
         require(apiBaseUrl.startsWith("https://") && apiBaseUrl.length in 10..256) { "Invalid CAMPORA_API_BASE_URL" }
         buildConfigField("String", "CAMPORA_API_BASE_URL", "\"$apiBaseUrl\"")

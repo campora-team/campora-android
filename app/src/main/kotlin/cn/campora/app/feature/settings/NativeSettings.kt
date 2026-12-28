@@ -737,7 +737,8 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                                     .border(.5.dp,outline,RoundedCornerShape(22.dp))
                             )
                             Spacer(Modifier.height(16.dp))
-                            Text("Campora",fontSize=26.sp,lineHeight=32.sp,fontWeight=FontWeight.Bold,
+                            Text("Campora",fontSize=28.sp,lineHeight=34.sp,fontFamily=CamporaBrandFontFamily,
+                                fontWeight=FontWeight.Normal,letterSpacing=0.2.sp,
                                 color=ink,textAlign=TextAlign.Center)
                             Spacer(Modifier.height(8.dp))
                             Box(Modifier.clip(RoundedCornerShape(50))

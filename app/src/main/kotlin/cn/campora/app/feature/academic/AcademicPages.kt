@@ -480,7 +480,7 @@ internal fun academicTermLabel(term: String, currentTermHint: String = ""): Stri
     }
 }
 
-@Composable private fun AcademicRefreshStatus(state: MobileAcademicState, kind: MobileQuery, onRefresh: () -> Unit) {
+@Composable internal fun AcademicRefreshStatus(state: MobileAcademicState, kind: MobileQuery, onRefresh: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val active = kind in state.activeQueries
         Text(
@@ -508,66 +508,5 @@ internal fun academicTermLabel(term: String, currentTermHint: String = ""): Stri
     campus: String,
     open: (String) -> Unit
 ) {
-    val s = data.optJSONObject("gradeSnapshot")
-    val terms = s?.optJSONArray("terms").objects()
-    val online = mobile.connected && mobile.account != null
-    var offlineSelected by rememberSaveable(s?.text("fetchedAt")) { mutableStateOf(s?.text("currentTerm").orEmpty()) }
-    val selected = if (online) mobile.gradeTerm else offlineSelected
-    val report = if (online) {
-        val live = mobile.grades
-        val current = if (selected.isBlank()) mobile.currentGradeTerm.ifBlank { live?.text("currentTerm").orEmpty() } else selected
-        live?.optJSONArray("terms").objects().firstOrNull { it.text("id") == current }
-            ?: if (selected.isBlank() && live == null) terms.firstOrNull { it.text("id") == s?.text("currentTerm") } else null
-    } else terms.firstOrNull { it.text("id") == offlineSelected } ?: terms.firstOrNull()
-    Page {
-        item {
-            Heading("成绩查询")
-            if (online) {
-                AcademicTermPicker(
-                    terms = mobile.terms + terms.map { it.text("id") },
-                    selected = selected,
-                    busy = mobile.busy,
-                    currentTermHint = mobile.currentGradeTerm.ifBlank { s?.text("currentTerm").orEmpty() }
-                ) { repo.query(MobileQuery.GRADES, it, campus) }
-                AcademicRefreshStatus(mobile, MobileQuery.GRADES) { repo.query(MobileQuery.GRADES, selected, campus) }
-            } else if (terms.isNotEmpty()) {
-                AcademicTermPicker(
-                    terms = terms.map { it.text("id") },
-                    selected = report?.text("id").orEmpty(),
-                    busy = false,
-                    includeCurrent = false
-                ) { offlineSelected = it }
-            }
-            CacheNotice(if (report == null) null else s, "grades", open)
-            report?.let {
-                Spacer(Modifier.height(6.dp))
-                Panel {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("学期 GPA", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(it.text("id").ifBlank { "当前学期" }, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text(it.text("gpa").ifBlank { "未提供" }, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-            if (report == null) Text("尚未获取所选学期成绩", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        items(report?.optJSONArray("items").objects()) { c ->
-            Panel {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(c.text("name"), fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                        Text(
-                            "学分 ${c.text("credit")} · 绩点 ${c.text("gpa")}" +
-                                c.text("nature").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Text(c.text("score"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    }
+    GradesPage(data, mobile, repo, campus, open)
 }
