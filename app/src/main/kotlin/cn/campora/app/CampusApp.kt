@@ -104,7 +104,6 @@ import cn.campora.app.school.*
     val reference=remember(business.ready,business.school.id,rawReference) { CampusBusinessPolicy.reference(business,rawReference) }
         // Rooms refresh only when entering the rooms page, not on cold start.
     val aiButtonSide by vm.aiButtonSide.collectAsStateWithLifecycle()
-    val homeShortcuts by vm.homeShortcuts.collectAsStateWithLifecycle()
     val hapticsEnabled by vm.haptics.collectAsStateWithLifecycle()
     val dailyChannels by vm.dailyChannels.collectAsStateWithLifecycle()
     var dailyChannelSheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -310,7 +309,7 @@ import cn.campora.app.school.*
             else toast.show("当前学校不支持该服务", isError = true)
         } else {
             val dailyIdx = dailyChannels.indexOfFirst { it.route == key }
-            if (dailyIdx >= 0 && !key.startsWith("school_web/")) {
+            if (activeTab != "services" && dailyIdx >= 0 && !key.startsWith("school_web/")) {
                 focusManager.clearFocus(force = true)
                 keyboard?.hide()
                 scheduleNav.reset("schedule")
@@ -764,7 +763,6 @@ import cn.campora.app.school.*
                                             if(!root && tab==activeTab) {
                                                 val detailTitle = when {
                                                     destination == "schedule/detail" -> "课程表"
-                                                    destination == "services/detail" -> "校园服务"
                                                     else -> BusinessNavigation.titles[destination].orEmpty()
                                                 }
                                                 if(detailTitle.isNotBlank()) {
@@ -800,7 +798,6 @@ import cn.campora.app.school.*
                             context = business,
                             go = { goLatest(it) },
                             cloudNotices = cloudMeta.visibleNotices,
-                            homeShortcuts = homeShortcuts,
                             onDismissNotice = vm.cloud::dismissNotice,
                             onRefreshNotices = vm.cloud::refreshNoticesIfStale
                         )
@@ -843,8 +840,14 @@ import cn.campora.app.school.*
                         }
                     }
 
-                    campusPage("services") { FunctionsHubPage(business) { goLatest(it) } }
-                    campusPage("services/detail") { MorePage(business, homeShortcuts, vm::setHomeShortcuts) { goLatest(it) } }
+                    campusPage("services") {
+                        FunctionsHubPage(
+                            context = business,
+                            dailyChannels = dailyChannels,
+                            onManageDaily = { dailyChannelSheetOpen = true },
+                            go = { goLatest(it) }
+                        )
+                    }
                     campusPage("news") {
                         val pendingImport by vm.pendingShareImport.collectAsStateWithLifecycle()
                         cn.campora.app.feature.ai.CampusNewsPage(

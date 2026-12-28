@@ -151,7 +151,6 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     context: CampusBusinessContext,
     go: (String) -> Unit,
     cloudNotices: List<CamporaCloudNotice> = emptyList(),
-    homeShortcuts: List<String> = listOf("grades", "rooms", "map", "bus"),
     onDismissNotice: (String) -> Unit = {},
     onRefreshNotices: () -> Unit = {}
 ) {
@@ -171,7 +170,6 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                 context = context,
                 go = go,
                 cloudNotices = cloudNotices,
-                homeShortcuts = homeShortcuts,
                 onDismissNotice = onDismissNotice
             )
         }
@@ -184,7 +182,6 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     context: CampusBusinessContext,
     go: (String) -> Unit,
     cloudNotices: List<CamporaCloudNotice>,
-    homeShortcuts: List<String>,
     onDismissNotice: (String) -> Unit
 ) {
     val school = context.school
@@ -213,7 +210,6 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     val supportsAcademic = context.provider.supportsMobileAcademic
     val showAssignments = "assignments" in capabilities && context.identity != null
     val showExams = "exams" in capabilities && context.identity != null
-    val hasShortcuts = listOf("grades", "rooms", "map", "bus").any { it in capabilities }
     val showDashboard = context.provider.supportsMobileAcademic && (context.stage == CampusStage.ACADEMIC_CONNECTED || context.mobile.schedule != null)
     val schedule = if (showDashboard) data.optJSONObject("academicSchedule") else null
     val week = dashboardWeek(schedule, date)
@@ -387,42 +383,6 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
                                     color = if (examsText == "—") muted else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text("近期考试", style = CampusTypography.badge, color = muted)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (hasShortcuts) item(key = "home-services") {
-            Column(Modifier.padding(bottom = CampusSpacing.cardGap).animateItem(placementSpec = placementSpec), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                HomeSection("常用服务", "全部") { go("services/detail") }
-                HomeSurface {
-                    val availableShortcuts: List<cn.campora.app.navigation.BusinessDestination> = remember(context.provider, homeShortcuts) {
-                        val allEntries = cn.campora.app.navigation.BusinessNavigation.entries
-                            .filter { context.provider.capabilities.containsKey(it.route) }
-                            .associateBy { it.route }
-                        homeShortcuts.mapNotNull { allEntries[it] }.take(8)
-                    }
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        availableShortcuts.chunked(4).forEach { rowItems ->
-                            Row(Modifier.fillMaxWidth()) {
-                                rowItems.forEach { entry ->
-                                    Column(
-                                        Modifier.weight(1f)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .campusClickable(role = Role.Button) { go(entry.route) }
-                                            .padding(horizontal = 3.dp, vertical = 10.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        HomeGlyph(destinationGlyph(entry.route))
-                                        Text(entry.title, style = CampusTypography.badge, textAlign = TextAlign.Center, maxLines = 1)
-                                    }
-                                }
-                                repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }

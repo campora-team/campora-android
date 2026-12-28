@@ -28,7 +28,7 @@ class CampusBusinessTest {
         assertEquals(CampusStage.NO_SCHOOL,guest.stage)
         assertEquals(AccessGate.SELECT_SCHOOL,CampusBusinessPolicy.gate(guest,"schedule"))
         assertEquals(AccessGate.SELECT_SCHOOL,CampusBusinessPolicy.gate(guest,"schedule/detail"))
-        assertEquals(AccessGate.OPEN,CampusBusinessPolicy.gate(guest,"services/detail"))
+        assertEquals(AccessGate.OPEN,CampusBusinessPolicy.gate(guest,"services"))
         assertEquals(AccessGate.SELECT_SCHOOL,CampusBusinessPolicy.gate(guest,"official_academic"))
         assertTrue(CampusBusinessPolicy.visibleGroups(guest).isEmpty())
         assertNull(guest.identity)
