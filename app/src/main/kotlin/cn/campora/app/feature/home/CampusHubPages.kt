@@ -52,24 +52,18 @@ import cn.campora.app.navigation.BusinessNavigation
     else -> ColorSettingsGlyphs.info
 }
 
-/** Top-level Functions tab (功能): holds the Campus Services entry card now, leaving room for future features. */
+/** Top-level Functions tab (功能): direct access to Campus News and Campus Tools without an empty wrapper. */
 @Composable internal fun FunctionsHubPage(
     context: CampusBusinessContext,
     go: (String) -> Unit
 ) {
+    val allEntries = CampusBusinessPolicy.visibleGroups(context)
+        .flatMap { it.entries }
+        .distinctBy { it.route }
+    val primaryGrid = allEntries.filter { it.route !in setOf("schedule", "notices", "dining") }.take(8)
+    val secondaryList = allEntries.filter { it.route in setOf("dining", "notices") }
+
     Page {
-        item(key = "functions-campus-services") {
-            CampusListGroup {
-                CampusListRow(
-                    icon = ColorSettingsGlyphs.campus,
-                    iconTint = Color.Unspecified,
-                    title = "校园服务",
-                    subtitle = if (context.stage == CampusStage.NO_SCHOOL) "先选择学校" else "教务、查询与校园工具",
-                    large = true,
-                    onClick = { go("services/detail") }
-                )
-            }
-        }
         item(key = "functions-campus-news") {
             CampusListGroup {
                 CampusListRow(
@@ -80,6 +74,119 @@ import cn.campora.app.navigation.BusinessNavigation
                     large = true,
                     onClick = { go("news") }
                 )
+            }
+        }
+        if (context.stage == CampusStage.NO_SCHOOL) {
+            item(key = "functions-campus-services") {
+                CampusListGroup {
+                    CampusListRow(
+                        icon = ColorSettingsGlyphs.campus,
+                        iconTint = Color.Unspecified,
+                        title = "校园服务",
+                        subtitle = "先选择学校",
+                        large = true,
+                        onClick = { go("services/detail") }
+                    )
+                }
+            }
+        } else if (primaryGrid.isNotEmpty()) {
+            item(key = "functions-tools-grid") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "教务与查询",
+                            Modifier.weight(1f),
+                            style = CampusTypography.caption.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "编辑首页",
+                            style = CampusTypography.caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .campusClickable(role = Role.Button) { go("services/detail") }
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                        )
+                    }
+                    CampusListGroup {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            primaryGrid.chunked(4).forEach { rowItems ->
+                                Row(Modifier.fillMaxWidth()) {
+                                    rowItems.forEach { entry ->
+                                        Column(
+                                            Modifier.weight(1f)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .campusClickable(role = Role.Button) { go(entry.route) }
+                                                .padding(horizontal = 2.dp, vertical = 10.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                                        ) {
+                                            Icon(
+                                                destinationGlyph(entry.route),
+                                                contentDescription = null,
+                                                tint = Color.Unspecified,
+                                                modifier = Modifier.size(26.dp)
+                                            )
+                                            Text(
+                                                text = entry.title,
+                                                style = CampusTypography.badge,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (secondaryList.isNotEmpty()) {
+                item(key = "functions-secondary-list") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "生活与公告",
+                            style = CampusTypography.caption.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        CampusListGroup {
+                            secondaryList.forEachIndexed { idx, entry ->
+                                if (idx > 0) CampusDivider()
+                                CampusListRow(
+                                    icon = destinationGlyph(entry.route),
+                                    iconTint = Color.Unspecified,
+                                    title = entry.title,
+                                    trailing = if (entry.external) CampusRowTrailing.EXTERNAL else CampusRowTrailing.CHEVRON,
+                                    onClick = { go(entry.route) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            item(key = "functions-campus-services") {
+                CampusListGroup {
+                    CampusListRow(
+                        icon = ColorSettingsGlyphs.campus,
+                        iconTint = Color.Unspecified,
+                        title = "校园服务",
+                        subtitle = "教务、查询与校园工具",
+                        large = true,
+                        onClick = { go("services/detail") }
+                    )
+                }
             }
         }
     }
@@ -157,19 +264,13 @@ import cn.campora.app.navigation.BusinessNavigation
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Box(Modifier.size(54.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier.size(50.dp)
-                        .background(chipBg, RoundedCornerShape(15.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        icon,
-                        contentDescription = null,
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(26.dp)
+                )
                 if (badge != null) {
                     Box(
                         Modifier.align(Alignment.TopEnd)

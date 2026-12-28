@@ -1,3 +1,17 @@
+# 1.3.89 / 183（方向 A 温润学院纸感全应用视觉重构）
+
+- **全局温润学院纸感色板、圆角与克制品牌锚点**：
+  - `CampusPalette.kt` 与 `theme_colors.xml` 1:1 同步：画布调整为暖白纸感 `#F5F4F0`，控件 `#E8E6DF`，选中/激活胶囊 `#ECEAE3`，描边 `#E6E4DD`；纯白卡片新增 `0.6.dp` 极细温润描边（`#1C1C1E @ 5.5%`）。
+  - `CampusDesignTokens.kt` 将内容卡与设置分组圆角收紧至 `16.dp`，新增首页主卡圆角 `18.dp`（`heroCard`）；`SettingsCapsule.kt` 同步应用 `0.6.dp` 细描边。
+  - 以 Campora 松石绿 `#0E4F43` 作为全站克制品牌锚点，用于主按钮、开关开启态（`CampusToggle.kt`）、认证/连接状态字、日常频道激活文字与下划线（`DailyPager.kt`）以及经典底栏激活态（`BottomNavigation.kt`：`#ECEAE3` 胶囊 + `#0E4F43` 文字/图标，糯米团子保持黑体 `#1C1C1E` + 暖瓷白眼 `#FAF8F2`）。
+- **首页去 AI 模板化重构**：
+  - `CampusHome.kt` 顶栏改为左对齐日期与松石绿周次/课数副标，替代居中 `Campora` 标题。
+  - `HomeCards.kt` 的 `HomeLessonCard` 升级为松石绿 `#0E4F43 → #166556` 沉浸主课卡（暖白字、薄荷绿状态点与进度条、底部衔接「下节课程」）。
+  - 合并原双栏 KPI 大卡片为紧凑双列待办摘要条（`待交作业 | 近期考试`），并移除 `HomeGlyph` 外层的 `44.dp` 灰方块套娃。
+- **功能页去空壳化与去套娃**：
+  - `CampusHubPages.kt` 的 `FunctionsHubPage` 顶部保留「校园资讯」，下方直接展开 4 列「教务与查询」彩标网格（附「编辑首页」入口）与「生活与公告」分组；`MorePage` 的 `ServiceIconTile` 移除 `50.dp` 灰方块套娃。
+- 同步更新 `CampusPaletteTest.kt` 与 `GlassTabIconTest.kt`；本地 `:app:testDebugUnitTest`（263 项单测）与 `:app:compileDebugKotlin` 通过（Lint/Release 将由 Ubuntu CI 完整校验）；真机验证 — 未验证。
+
 # 1.3.88 / 182（恢复 1.3.86 界面与交互）
 
 - 恢复 1.3.86 的首页、校园服务、课表、个人页及主题资源，撤回 1.3.87 的三轮界面调整。

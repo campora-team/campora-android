@@ -19,10 +19,10 @@ import androidx.compose.ui.unit.dp
 @Composable internal fun CampusToggle(checked:Boolean) {
     val dark = false
     val p by animateFloatAsState(if(checked) 1f else 0f,tween(180),label="switch")
-    val offTrack=if(dark) Color(0xFF303030) else Color(0xFFF1F1F1)
-    val onTrack = Color(0xFF111111)
-    val offBorder=if(dark) Color(0xFF626262) else Color(0xFFBDBDBD)
-    val thumb=if(dark) Color(0xFF202020) else Color.White
+    val offTrack = Color(0xFFD8D6CF)
+    val onTrack = CampusPalette.lightAccent
+    val offBorder = Color(0xFFC2BFB6)
+    val thumb = Color.White
     Canvas(Modifier.size(56.dp,34.dp)) {
         val t=p.coerceIn(0f,1f)
         val r=size.height/2

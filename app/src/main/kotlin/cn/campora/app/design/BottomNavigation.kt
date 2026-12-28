@@ -56,8 +56,9 @@ internal val destinations = listOf(
 )
 
 private val ClassicBarHeight = 60.dp
-private val ClassicActivePillColor = Color(0xFFF2F2F7)
-private val ClassicActiveInk = Color(0xFF1C1C1E)
+private val ClassicActivePillColor = Color(0xFFECEAE3)
+private val ClassicActiveInk = Color(0xFF0E4F43)
+private val ClassicMochiInk = Color(0xFF1C1C1E)
 private val ClassicInactiveInk = Color(0xFF86868B)
 
 @Composable
@@ -153,7 +154,7 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                         contentAlignment = Alignment.Center
                     ) {
                         AiSparkleIcon(
-                            color = ClassicActiveInk,
+                            color = ClassicMochiInk,
                             modifier = Modifier.size(38.dp),
                             gazeEnabled = true,
                             happyTrigger = aiHappyTrigger,
