@@ -2,9 +2,17 @@ package cn.campora.app.design
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.campora.app.R
+
+/** Brand wordmark typeface (CamporaSans-Regular.ttf). */
+internal val CamporaBrandFontFamily = FontFamily(
+    Font(R.font.brand_campora_sans_regular, FontWeight.Normal)
+)
 
 /** Unified typographic hierarchy for Campora.
  * Specialized views (e.g. timetable grid, complex data tables, brand hero) may override where layout demands it. */

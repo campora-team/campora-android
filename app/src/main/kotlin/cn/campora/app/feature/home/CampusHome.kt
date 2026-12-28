@@ -68,46 +68,27 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun HomeFloatingHeaderTitle(
-    data: JSONObject,
-    context: CampusBusinessContext,
+    @Suppress("UNUSED_PARAMETER") data: JSONObject,
+    @Suppress("UNUSED_PARAMETER") context: CampusBusinessContext,
 ) {
-    val now by rememberCampusMinuteClock()
-    val date = now.toLocalDate()
-    val showDashboard = context.provider.supportsMobileAcademic && (context.stage == CampusStage.ACADEMIC_CONNECTED || context.mobile.schedule != null)
-    val schedule = if (showDashboard) data.optJSONObject("academicSchedule") else null
-    val week = dashboardWeek(schedule, date)
-    val courses = remember(data, schedule, date) { dashboardLessons(data, schedule, date) }
-    val dateLabel = "${date.monthValue}月${date.dayOfMonth}日 周${homeWeekdays[date.dayOfWeek.value - 1]}"
-    val subLabel = when {
-        week != null && courses.isNotEmpty() -> "第${week}周 · 今日 ${courses.size} 节课"
-        week != null -> "第${week}周 · 今日无课"
-        courses.isNotEmpty() -> "今日 ${courses.size} 节课"
-        else -> "今日无课"
-    }
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier.fillMaxWidth().height(CampusHeaderButtonSize),
-        contentAlignment = Alignment.CenterStart
+        contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            Text(
-                dateLabel,
-                style = CampusTypography.topBarTitle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = (-0.3).sp),
-                color = scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                subLabel,
-                style = CampusTypography.badge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                color = CampusPalette.lightAccent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            "Campora",
+            style = CampusTypography.topBarTitle.copy(
+                fontFamily = CamporaBrandFontFamily,
+                fontSize = 22.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 0.2.sp
+            ),
+            color = scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -252,6 +233,42 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     )
 
     Page(state = listState, verticalSpacing = 0.dp) {
+        item(key = "home-date-week") {
+            val dateLabel = "${date.monthValue}月${date.dayOfMonth}日 周${homeWeekdays[date.dayOfWeek.value - 1]}"
+            val subLabel = when {
+                week != null && courses.isNotEmpty() -> "第${week}周 · 今日 ${courses.size} 节课"
+                week != null -> "第${week}周 · 今日无课"
+                courses.isNotEmpty() -> "今日 ${courses.size} 节课"
+                else -> "今日无课"
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp)
+                    .padding(bottom = CampusSpacing.cardGap)
+                    .animateItem(placementSpec = placementSpec),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    dateLabel,
+                    style = CampusTypography.sectionTitle.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.3).sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    subLabel,
+                    style = CampusTypography.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = CampusPalette.lightAccent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         item(key = "home-cloud-notices") {
             HomeCloudNoticesSection(cloudNotices, onDismissNotice)
         }

@@ -94,8 +94,8 @@ class AppIconTest {
         val assetsRoot = File("src/main/assets")
         assertEquals(setOf("legal", "school"), assetsRoot.listFiles()?.map { it.name }?.toSet())
         assertTrue(File("src/main/assets/school/bupt/campus_reference.json").isFile)
-        assertTrue(File("src/main/assets/school/bupt/map_shahe.png").isFile)
-        assertTrue(File("src/main/assets/school/bupt/map_xitucheng.jpg").isFile)
+        assertTrue(File("src/main/assets/school/bupt/map_shahe.webp").isFile)
+        assertTrue(File("src/main/assets/school/bupt/map_xitucheng.webp").isFile)
     }
 
     @Test fun singleLightBrandMarkUsesSourcePathAndColorTokens() {
