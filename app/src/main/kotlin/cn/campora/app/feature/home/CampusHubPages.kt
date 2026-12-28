@@ -39,16 +39,17 @@ import cn.campora.app.navigation.BusinessNavigation
 @Composable internal fun destinationGlyph(route: String): ImageVector = when (route) {
     "schedule" -> ColorSettingsGlyphs.clock
     "grades" -> ColorSettingsGlyphs.identity
-    "exams" -> ColorSettingsGlyphs.academic
+    "exams" -> ColorSettingsGlyphs.exam
     "assignments" -> ColorSettingsGlyphs.homework
     "rooms" -> ColorSettingsGlyphs.classroom
     "official_academic" -> ColorSettingsGlyphs.academic
     "official_cloud" -> ColorSettingsGlyphs.database
     "map" -> ColorSettingsGlyphs.map
     "bus" -> ColorSettingsGlyphs.bus
+    "electricity" -> ColorSettingsGlyphs.electricity
     "library" -> ColorSettingsGlyphs.terms
-    "dining" -> ColorSettingsGlyphs.location
-    "notices" -> ColorSettingsGlyphs.info
+    "dining" -> ColorSettingsGlyphs.dining
+    "notices" -> ColorSettingsGlyphs.bulletin
     else -> ColorSettingsGlyphs.info
 }
 
@@ -60,14 +61,14 @@ import cn.campora.app.navigation.BusinessNavigation
     val allEntries = CampusBusinessPolicy.visibleGroups(context)
         .flatMap { it.entries }
         .distinctBy { it.route }
-    val primaryGrid = allEntries.filter { it.route !in setOf("schedule", "notices", "dining") }.take(8)
-    val secondaryList = allEntries.filter { it.route in setOf("dining", "notices") }
+    val primaryGrid = allEntries.filter { it.route !in setOf("schedule", "notices", "dining", "electricity") }.take(8)
+    val secondaryList = allEntries.filter { it.route in setOf("dining", "notices", "electricity") }
 
     Page {
         item(key = "functions-campus-news") {
             CampusListGroup {
                 CampusListRow(
-                    icon = ColorSettingsGlyphs.info,
+                    icon = ColorSettingsGlyphs.news,
                     iconTint = Color.Unspecified,
                     title = "校园资讯",
                     subtitle = "校内通知、文章导入与摘要",
@@ -107,9 +108,9 @@ import cn.campora.app.navigation.BusinessNavigation
                             style = CampusTypography.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CampusShapes.pill)
                                 .campusClickable(role = Role.Button) { go("services/detail") }
-                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                     CampusListGroup {
@@ -132,7 +133,7 @@ import cn.campora.app.navigation.BusinessNavigation
                                                 destinationGlyph(entry.route),
                                                 contentDescription = null,
                                                 tint = Color.Unspecified,
-                                                modifier = Modifier.size(26.dp)
+                                                modifier = Modifier.size(30.dp)
                                             )
                                             Text(
                                                 text = entry.title,
@@ -269,7 +270,7 @@ import cn.campora.app.navigation.BusinessNavigation
                     icon,
                     contentDescription = null,
                     tint = Color.Unspecified,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(30.dp)
                 )
                 if (badge != null) {
                     Box(

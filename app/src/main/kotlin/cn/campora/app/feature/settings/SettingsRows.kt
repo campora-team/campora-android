@@ -51,7 +51,7 @@ import cn.campora.app.school.*
             ) else Modifier.campusClickable(onClick=e.action)
             Row(Modifier.fillMaxWidth().settingsRowHeight(large=e.sub.isNotEmpty()).then(actionModifier).padding(horizontal=SettingsCapsule.horizontal,vertical=SettingsCapsule.vertical),verticalAlignment=Alignment.CenterVertically) {
                 if(e.icon!=null) {
-                    Icon(e.icon,null,tint=if(e.coloredIcon) Color.Unspecified else ink,modifier=Modifier.size(24.dp))
+                    Icon(e.icon,null,tint=if(e.coloredIcon) Color.Unspecified else ink,modifier=Modifier.size(26.dp))
                     Spacer(Modifier.width(16.dp))
                 }
                 Column(Modifier.weight(1f)) {

@@ -36,6 +36,7 @@ internal fun AcademicDestination(
             )
             "grades" -> academic?.let { Grades(data, mobile, it, campus, open) }
             "rooms" -> Rooms(data, campus, open, mobile = mobile, repo = academic)
+            "electricity" -> business.provider.pages?.ElectricityPage(open)
             "bus" -> business.provider.pages?.BusPage(reference, campus, open)
             "map" -> business.provider.pages?.MapPage(reference, campus)
             "exams" -> AcademicExamsPage(

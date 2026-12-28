@@ -54,4 +54,11 @@ internal object ColorSettingsGlyphs {
     val report: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_report)
     val help: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_help)
     val code: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_code)
+    val widget: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_widget)
+    val sliders: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_sliders)
+    val news: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_news)
+    val electricity: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_electricity)
+    val bulletin: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_bulletin)
+    val dining: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_dining)
+    val exam: ImageVector @Composable get() = UiGlyphLoader.get(R.xml.ui_ic_color_exam)
 }

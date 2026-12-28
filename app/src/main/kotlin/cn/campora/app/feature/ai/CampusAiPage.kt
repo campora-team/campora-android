@@ -894,18 +894,28 @@ private fun HistoryConversationRow(
                 color = muted
             )
         }
-        Icon(
-            Icons.Default.Edit,
-            contentDescription = "重命名",
-            tint = muted,
-            modifier = Modifier.size(17.dp).campusClickable(onClick = onRename)
-        )
-        Icon(
-            Icons.Default.Delete,
-            contentDescription = "删除",
-            tint = muted,
-            modifier = Modifier.size(17.dp).campusClickable(onClick = onDelete)
-        )
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).campusClickable(role = Role.Button, onClick = onRename),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.Edit,
+                contentDescription = "重命名",
+                tint = muted,
+                modifier = Modifier.size(17.dp)
+            )
+        }
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).campusClickable(role = Role.Button, onClick = onDelete),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.Delete,
+                contentDescription = "删除",
+                tint = muted,
+                modifier = Modifier.size(17.dp)
+            )
+        }
     }
 }
 

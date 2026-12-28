@@ -257,7 +257,7 @@ private fun DrawerActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(25.dp))
         Text(
             text = label,
             fontSize = 16.sp,

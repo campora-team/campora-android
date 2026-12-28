@@ -17,7 +17,7 @@ internal object BuptSchoolProvider : SchoolProvider {
         "schedule" to ServiceKind.ACADEMIC,"grades" to ServiceKind.ACADEMIC,
         "exams" to ServiceKind.ACADEMIC,"rooms" to ServiceKind.ACADEMIC,
         "assignments" to ServiceKind.IDENTITY,
-        "map" to ServiceKind.PUBLIC,"bus" to ServiceKind.PUBLIC,"notices" to ServiceKind.PUBLIC,
+        "map" to ServiceKind.PUBLIC,"bus" to ServiceKind.PUBLIC,"electricity" to ServiceKind.PUBLIC,"notices" to ServiceKind.PUBLIC,
         "official_academic" to ServiceKind.PUBLIC,"official_cloud" to ServiceKind.PUBLIC,
         "library" to ServiceKind.PUBLIC,"dining" to ServiceKind.PUBLIC
     )

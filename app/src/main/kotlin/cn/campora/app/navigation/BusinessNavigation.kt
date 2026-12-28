@@ -14,6 +14,7 @@ internal object BusinessNavigation {
         )),
         BusinessGroup("campus_life","校园生活",listOf(
             BusinessDestination("map","校园地图","校区 地点"),BusinessDestination("bus","班车","校际班车 校车 交通"),
+            BusinessDestination("electricity","宿舍电费","沙河 公寓 余额 电表 充值"),
             BusinessDestination("library","图书馆预约","图书馆", external = true),BusinessDestination("dining","后勤与餐饮","食堂 后勤", external = true),
             BusinessDestination("notices","校园通知","公告")
         ))

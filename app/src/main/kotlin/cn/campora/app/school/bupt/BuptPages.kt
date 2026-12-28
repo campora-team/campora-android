@@ -9,6 +9,7 @@ import org.json.JSONObject
 
 internal object BuptPages : SchoolPages {
     override val assignmentUrl: (String) -> String = BuptWebSessionBridge::assignmentWebUrl
+    @Composable override fun ElectricityPage(open: (String) -> Unit) = DormElectricity(open)
     @Composable override fun BusPage(reference: JSONObject, campus: String, open: (String) -> Unit) =
         Bus(reference, campus, open)
 

@@ -343,11 +343,11 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
     val groups=listOf(
         listOf(SettingEntry("账户与安全",ColorSettingsGlyphs.account,trailing=qqState.profile?.let { it.nickname.ifBlank { it.accountUid.ifBlank { "已登录" } } } ?: "未登录",keywords="账户 账户与安全 Campora ID 邮箱 注册 登录 QQ 绑定 解绑 安全 密码 昵称",coloredIcon=true){openSection("账户与安全")}),
         listOf(
-            SettingEntry("常规",ColorSettingsGlyphs.settings,keywords="触觉反馈 震动 振动 haptic 日常频道 频道 排序 课程表 空教室 班车 作业 考试",coloredIcon=true){openSection("常规")},
+            SettingEntry("常规",ColorSettingsGlyphs.sliders,keywords="触觉反馈 震动 振动 haptic 日常频道 频道 排序 课程表 空教室 班车 作业 考试",coloredIcon=true){openSection("常规")},
             SettingEntry("AI 服务",ColorSettingsGlyphs.ai,keywords="AI 助手 模型 API Key OpenAI 授权 上下文 简报 资讯",coloredIcon=true){openSection("AI 服务")},
             SettingEntry("系统通知",ColorSettingsGlyphs.notifications,keywords="课程 上课 提醒 原子通知 实时通知 作业 考试 班车 系统",coloredIcon=true){openSection("系统通知")},
             SettingEntry("个性化",ColorSettingsGlyphs.appearance,keywords="标签栏 Liquid Glass Glasmio 液态玻璃 经典 导航栏 AI 助手 位置",coloredIcon=true){openSection("个性化")},
-            SettingEntry("桌面组件",ColorSettingsGlyphs.classroom,keywords="桌面 小组件 Widget 课程动态 倒计时 透明度 预览",coloredIcon=true){openSection("桌面组件")},
+            SettingEntry("桌面组件",ColorSettingsGlyphs.widget,keywords="桌面 小组件 Widget 课程动态 倒计时 透明度 预览",coloredIcon=true){openSection("桌面组件")},
             SettingEntry("权限管理",ColorSettingsGlyphs.shield,keywords="相机 摄像头 授权 权限",coloredIcon=true){openSection("权限管理")}
         ),
         listOf(
@@ -977,7 +977,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                         keyboardActions=KeyboardActions(onSearch={closeSearch()}),
                         decorationBox={inner->Box{if(query.isEmpty()) Text("搜索设置",fontSize=17.sp,color=muted);inner()}})
                     if(query.isNotEmpty()) {
-                        Box(Modifier.size(36.dp).campusClickable(role=Role.Button){query=""},
+                        Box(Modifier.size(36.dp).clip(CircleShape).campusClickable(role=Role.Button){query=""},
                             contentAlignment=Alignment.Center) {
                             Box(Modifier.size(22.dp).clip(CircleShape)
                                 .background(if(dark) Color(0xFF777777) else Color(0xFF999999)),
