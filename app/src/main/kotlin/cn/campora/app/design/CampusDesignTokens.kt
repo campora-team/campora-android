@@ -46,8 +46,8 @@ internal object CampusSpacing {
 
 /** Unified corner radii matching Campora neutral aesthetic. */
 internal object CampusShapes {
-    val contentCardRadius = 20.dp
-    val settingsGroupRadius = 18.dp
+    val contentCardRadius = 24.dp
+    val settingsGroupRadius = 27.dp
     val contentCard = RoundedCornerShape(contentCardRadius)
     val settingsGroup = RoundedCornerShape(settingsGroupRadius)
     val pill = RoundedCornerShape(50)

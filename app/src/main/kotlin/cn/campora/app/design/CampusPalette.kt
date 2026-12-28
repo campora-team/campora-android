@@ -4,13 +4,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /** Campora's light-only neutral palette:
- * #F6F6F6 grouped canvas + borderless crisp #FFFFFF cards + high-contrast #1C1C1E ink. */
+ * #F2F2F7 grouped canvas + borderless crisp #FFFFFF cards + high-contrast #1C1C1E ink. */
 internal object CampusPalette {
-    val lightBackground = Color(0xFFF6F6F6)
+    val lightBackground = Color(0xFFF2F2F7)
     val lightCard = Color.White
     val lightPanel = Color.White
     val lightControl = Color(0xFFE5E5EA)
-    // Whisper-soft classic bottom tab highlight pill on #F6F6F6
+    // Whisper-soft classic bottom tab highlight pill on #F2F2F7
     val lightSelected = Color(0xFFE5E5EC)
     val lightInk = Color(0xFF1C1C1E)
     val lightMuted = Color(0xFF6E6E73)
@@ -54,7 +54,7 @@ internal object CampusPalette {
     fun pressed(dark: Boolean = false) = Color.Black.copy(alpha = .05f)
     fun selectedState(dark: Boolean = false) = lightSelected
 
-    /** Borderless pure white cards on light #F6F6F6 canvas. */
+    /** Borderless pure white cards on light #F2F2F7 canvas. */
     fun cardBorder(dark: Boolean = false): Color = Color.Transparent
     fun cardBorderBrush(dark: Boolean = false): Brush? = null
     /** Ultra-crisp inset row divider matching Campora design tokens. */
