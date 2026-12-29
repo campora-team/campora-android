@@ -546,7 +546,7 @@ internal val LocalDailyPage = staticCompositionLocalOf { false }
     val muted = CampusPalette.muted(dark)
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(
+    CampusModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
         sheetGesturesEnabled = false,
@@ -554,8 +554,7 @@ internal val LocalDailyPage = staticCompositionLocalOf { false }
         containerColor = sheetBg,
         contentColor = ink,
         tonalElevation = 0.dp,
-        dragHandle = null,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+        dragHandle = null
     ) {
         Column(
             Modifier.fillMaxWidth()

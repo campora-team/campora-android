@@ -169,7 +169,7 @@ import cn.campora.app.school.CampusSchools
                     CampusListRow(
                         icon = ColorSettingsGlyphs.database,
                         iconTint = Color.Unspecified,
-                        title = "本地信息",
+                        title = "考勤记录",
                         status = localSummary,
                         statusColor = muted,
                         trailing = CampusRowTrailing.NONE,

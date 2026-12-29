@@ -196,7 +196,23 @@ import cn.campora.app.school.*
     }
     val toast = drawerToast
     val currentToast by toast.current.collectAsStateWithLifecycle()
+    var legalUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeLegalUrl by remember { mutableStateOf<String?>(legalUrl) }
+    var legalBackAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val legalOpen = legalUrl != null
+    SideEffect { if (legalUrl != null) activeLegalUrl = legalUrl }
+    val legalAnim = remember { Animatable(if (legalOpen) 1f else 0f) }
+    LaunchedEffect(legalOpen) {
+        legalAnim.animateTo(
+            targetValue = if (legalOpen) 1f else 0f,
+            animationSpec = PageMotion.scalar()
+        )
+        if (!legalOpen) activeLegalUrl = null
+    }
+    val legalVisible by remember { derivedStateOf { legalAnim.value > 0.001f } }
+    val legalActive = legalOpen || legalVisible
     val pageName = when {
+        legalOpen -> "legal"
         showOnboarding -> "onboarding"
         authOverlayOpen -> "auth"
         drawerOpen -> "drawer"
@@ -235,7 +251,6 @@ import cn.campora.app.school.*
         }
     }
     var confirmClearDownloads by remember { mutableStateOf(false) }
-    var legalUrl by rememberSaveable { mutableStateOf<String?>(null) }
     fun openExternal(url:String) { runCatching { CustomTabsIntent.Builder().build().launchUrl(context,url.toUri()) }.recoverCatching { context.startActivity(Intent(Intent.ACTION_VIEW,url.toUri())) }.onFailure { toast.show("无法打开外部链接", isError = true) } }
     fun open(url: String) {
         if (legalPageTitle(url) != null) {
@@ -540,11 +555,12 @@ import cn.campora.app.school.*
         val onboardingFormExitProgress = if (!showOnboarding && !onboardingExitFromWelcome && onboardingActive) {
             onboardingAnim.value.coerceIn(0f, 1f)
         } else 0f
-        val headerAlpha = when {
+        val baseHeaderAlpha = when {
             showOnboarding -> PageMotion.incomingAlpha(onboardingFormProgress.coerceIn(0f, 1f))
             onboardingActive && onboardingExitFromWelcome -> (1f - onboardingAnim.value).coerceIn(0f, 1f)
             else -> 1f
         }
+        val headerAlpha = if (legalOpen) 1f else maxOf(baseHeaderAlpha, legalAnim.value.coerceIn(0f, 1f))
         val headerMorphBack = when {
             showOnboarding -> 1f
             onboardingActive && !onboardingExitFromWelcome -> onboardingAnim.value.coerceIn(0f, 1f)
@@ -552,7 +568,8 @@ import cn.campora.app.school.*
         }
         val onboardingHeaderVisible = headerAlpha > 0.001f
         val overlayExiting = (downloadsActive && !downloadsOpen) || (aiActive && !aiOpen) ||
-            (authOverlayActive && !authOverlayShowing) || (onboardingActive && !showOnboarding)
+            (authOverlayActive && !authOverlayShowing) || (onboardingActive && !showOnboarding) ||
+            (legalActive && !legalOpen)
         var mainCommitBack by remember { mutableStateOf<(() -> Unit)?>(null) }
         val rawInboxState by vm.qqAccount.inbox.collectAsStateWithLifecycle()
         val activeAccountKey = qqState.profile?.accountUid?.takeIf { it.isNotBlank() }
@@ -572,7 +589,7 @@ import cn.campora.app.school.*
         val hasUnreadInbox = qqState.profile != null && inboxState.hasReminder
         val outerBackdropColor = CampusPalette.background(LocalCampusDark.current)
         val aiPetGaze = remember { AiPetGazeState() }
-        val mainTabGazeActive = mainChrome && !aiOpen && !drawerOpen && !settingsOpen && !scannerOpen && !downloadsOpen && !authOverlayShowing && !showOnboarding
+        val mainTabGazeActive = mainChrome && !aiOpen && !drawerOpen && !settingsOpen && !scannerOpen && !downloadsOpen && !authOverlayShowing && !showOnboarding && !legalOpen
         LaunchedEffect(mainTabGazeActive) {
             if (!mainTabGazeActive) aiPetGaze.reset()
         }
@@ -712,8 +729,8 @@ import cn.campora.app.school.*
                 Layout(
                     modifier=Modifier.fillMaxSize().imePadding()
                         .graphicsLayer {
-                        val fadeDriver=maxOf(authOverlayAnim.value,downloadsAnim.value,onboardingFormExitProgress)
-                        val overlayFade=if(authOverlayActive || downloadsActive || onboardingFormExitProgress>0.001f) PageMotion.outgoingAlpha(fadeDriver) else 1f
+                        val fadeDriver=maxOf(authOverlayAnim.value,downloadsAnim.value,onboardingFormExitProgress,legalAnim.value)
+                        val overlayFade=if(authOverlayActive || downloadsActive || onboardingFormExitProgress>0.001f || legalActive) PageMotion.outgoingAlpha(fadeDriver) else 1f
                         alpha=motion.planeAlpha(CampusPagePlane.Main)*overlayFade
                     }.background(MaterialTheme.colorScheme.background),
                     content={
@@ -881,8 +898,8 @@ import cn.campora.app.school.*
                     },overlay={
                     if(bottomShowing) {
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer {
-                            val fadeDriver=maxOf(authOverlayAnim.value,downloadsAnim.value,onboardingFormExitProgress)
-                            val overlayFade=if(authOverlayActive || downloadsActive || onboardingFormExitProgress>0.001f) PageMotion.outgoingAlpha(fadeDriver) else 1f
+                            val fadeDriver=maxOf(authOverlayAnim.value,downloadsAnim.value,onboardingFormExitProgress,legalAnim.value)
+                            val overlayFade=if(authOverlayActive || downloadsActive || onboardingFormExitProgress>0.001f || legalActive) PageMotion.outgoingAlpha(fadeDriver) else 1f
                             val aiNavFade = if (aiActive) (1f - (aiMorph / 0.48f).coerceIn(0f, 1f)) else 1f
                             alpha=motion.contentVisibility { it.bottom }*overlayFade*aiNavFade
                             val aiScale = 1f - 0.06f * aiMorph
@@ -935,6 +952,7 @@ import cn.campora.app.school.*
             }
             fun commitBack() {
                 when {
+                    legalOpen -> legalBackAction?.invoke() ?: run { legalUrl = null }
                     aiOpen -> aiOpen=false
                     downloadsOpen -> downloadsOpen=false
                     scannerOpen -> scannerOpen=false
@@ -946,6 +964,7 @@ import cn.campora.app.school.*
             // Single ordered BackHandler: eliminates drawerVisible && scannerOpen dead zone and double-Back during transitions.
             BackHandler(enabled=true) {
                 when {
+                    legalOpen -> legalBackAction?.invoke() ?: run { legalUrl = null }
                     motion.busy || motion.settled != scene -> Unit
                     drawerVisible && !scannerOpen && !settingsOpen && !aiOpen && !downloadsOpen -> settleDrawer(false)
                     else -> commitBack()
@@ -953,8 +972,8 @@ import cn.campora.app.school.*
             }
             if(settingsShowing) {
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    val fadeDriver=maxOf(authOverlayAnim.value,downloadsAnim.value)
-                    val overlayFade=if(authOverlayActive || downloadsActive) PageMotion.outgoingAlpha(fadeDriver) else 1f
+                    val fadeDriver=maxOf(authOverlayAnim.value,downloadsAnim.value,legalAnim.value)
+                    val overlayFade=if(authOverlayActive || downloadsActive || legalActive) PageMotion.outgoingAlpha(fadeDriver) else 1f
                     alpha=motion.planeAlpha(CampusPagePlane.Settings)*overlayFade
                     translationX=size.width*motion.planeOffset(CampusPagePlane.Settings)
                 }.background(MaterialTheme.colorScheme.background).pointerInput(Unit) {
@@ -1220,6 +1239,30 @@ import cn.campora.app.school.*
                 )
             }
         }
+        if (legalActive) {
+            val shownLegalUrl = activeLegalUrl
+            if (shownLegalUrl != null) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val p = legalAnim.value.coerceIn(0f, 1f)
+                            translationX = size.width * PageMotion.distance * (1f - p)
+                            alpha = PageMotion.incomingAlpha(p)
+                        }
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
+                    Box(Modifier.fillMaxSize().blockChromeTouches())
+                    LegalBrowserPage(
+                        startUrl = shownLegalUrl,
+                        active = legalOpen,
+                        onRegisterBackHandler = { legalBackAction = it },
+                        onExternal = ::openExternal,
+                        onClose = { legalUrl = null }
+                    )
+                }
+            }
+        }
         // Keep one unified 48dp top-left header above onboarding form steps AND downloads/AI so exiting to Home morphs <- to = without sliding or double-disc ghosting.
         if(onboardingHeaderVisible) {
             val downloadItems by vm.downloads.items.collectAsStateWithLifecycle()
@@ -1234,13 +1277,17 @@ import cn.campora.app.school.*
                     settings=settingsHeader,
                     cameraVisible=scannerCameraVisible,
                     drawerProgress={ drawerProgress },
-                    drawerVisible=drawerVisible && !settingsOpen && !scannerOpen && !downloadsActive && !aiActive && !authOverlayShowing && !showOnboarding,
-                    authOverlayProgress={ maxOf(authOverlayAnim.value, headerMorphBack, downloadsAnim.value) },
+                    drawerVisible=drawerVisible && !settingsOpen && !scannerOpen && !downloadsActive && !aiActive && !authOverlayShowing && !showOnboarding && !legalActive,
+                    authOverlayProgress={ maxOf(authOverlayAnim.value, headerMorphBack, downloadsAnim.value, legalAnim.value) },
                     downloadsProgress={ downloadsAnim.value },
                     downloadsHasItems=downloadItems.isNotEmpty(),
                     downloadsOnRequestClearAll={ confirmClearDownloads = true },
                     showLeftBadge = hasUnreadNotices || hasUnreadInbox,
                     onLeft={
+                        if (legalOpen) {
+                            legalBackAction?.invoke() ?: run { legalUrl = null }
+                            return@CampusFixedHeader
+                        }
                         if (motion.busy || motion.settled != scene) return@CampusFixedHeader
                         when {
                             aiOpen -> aiOpen = false
@@ -1309,9 +1356,6 @@ import cn.campora.app.school.*
                     }
                 }
             )
-        }
-        legalUrl?.let { url ->
-            LegalBrowser(url, onExternal = ::openExternal, onClose = { legalUrl = null })
         }
         val forceUpdateInfo=cloudMeta.versionInfo?.takeIf { it.requiresForceUpdate(BuildConfig.VERSION_CODE) }
         if(forceUpdateInfo!=null) SchoolConfirmationCard(

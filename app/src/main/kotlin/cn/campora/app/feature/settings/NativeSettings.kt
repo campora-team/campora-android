@@ -567,10 +567,10 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                             SettingsCapsuleDivider()
                             val localSummary = cn.campora.app.feature.academic.attendanceSummaryLabel(attendanceRecords)
                             Row(Modifier.fillMaxWidth().settingsRowHeight()
-                                .campusClickable(enabled=hasSchool && !schoolBusy,role=Role.Button) { openSection("本地信息") }
+                                .campusClickable(enabled=hasSchool && !schoolBusy,role=Role.Button) { openSection("考勤记录") }
                                 .padding(horizontal=SettingsCapsule.horizontal,vertical=SettingsCapsule.vertical),
                                 verticalAlignment=Alignment.CenterVertically) {
-                                Text("本地信息",Modifier.weight(1f),fontSize=16.sp,color=ink)
+                                Text("考勤记录",Modifier.weight(1f),fontSize=16.sp,color=ink)
                                 Text(localSummary,fontSize=14.sp,color=muted)
                                 Spacer(Modifier.width(7.dp))
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,null,tint=muted,modifier=Modifier.size(22.dp))
@@ -594,7 +594,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
                         }
                     }
                 }
-                "本地信息" -> item(key="local-attendance-info") {
+                "考勤记录" -> item(key="local-attendance-info") {
                     cn.campora.app.feature.academic.LocalAttendanceInfoPage(
                         records = attendanceRecords,
                         onDelete = vm.attendance::delete,
