@@ -20,8 +20,15 @@ import cn.campora.app.school.AccountCard
 
 @Composable
 internal fun GeneralSettings(
-    hapticsEnabled: Boolean, channelCount: Int, vm: CampusViewModel,
-    panel: Color, outline: Color, ink: Color, muted: Color, openSection: (String) -> Unit
+    hapticsEnabled: Boolean,
+    usageStatsEnabled: Boolean,
+    channelCount: Int,
+    vm: CampusViewModel,
+    panel: Color,
+    outline: Color,
+    ink: Color,
+    muted: Color,
+    openSection: (String) -> Unit
 ) {
     AccountCard(panel,outline) {
         Row(Modifier.fillMaxWidth().settingsRowHeight()
@@ -31,6 +38,18 @@ internal fun GeneralSettings(
             verticalAlignment=Alignment.CenterVertically) {
             Text("触觉反馈",Modifier.weight(1f),fontSize=16.sp,color=ink)
             CampusToggle(hapticsEnabled)
+        }
+        SettingsCapsuleDivider()
+        Row(Modifier.fillMaxWidth().settingsRowHeight(large=true)
+            .toggleable(value=usageStatsEnabled,role=Role.Switch,interactionSource=rememberCampusPressSource(),
+                indication=LocalIndication.current,onValueChange={vm.setUsageStatsEnabled(it)})
+            .padding(horizontal=SettingsCapsule.horizontal,vertical=SettingsCapsule.vertical),
+            verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end=12.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                Text("参与匿名使用统计",fontSize=16.sp,color=ink)
+                Text("仅匿名统计版本、功能频次与崩溃，不含学号或密码",fontSize=12.5.sp,lineHeight=17.sp,color=muted)
+            }
+            CampusToggle(usageStatsEnabled)
         }
         if (channelCount > 0) {
             SettingsCapsuleDivider()

@@ -65,7 +65,7 @@ class AppIconTest {
 
         // All UI control icons live in res/ui/xml as custom <glyph> XML (packaged in APK res/, non-previewable as images).
         val uiGlyphs = assertPrefixes("res/ui/xml", "ui_ic_")
-        assertEquals(61, uiGlyphs.size)
+        assertEquals(45, uiGlyphs.size)
         assertFalse(uiGlyphs.any { it.name == "ui_ic_settings_exchange.xml" })
         val allowedPathCommands = Regex("[MLHVQCZmlhvqcz\\d\\s.+\\-eE,]+")
         uiGlyphs.forEach { file ->
@@ -92,7 +92,7 @@ class AppIconTest {
         assertEquals(R.xml.ui_ic_tab_my, ClassicTabVectors.resId("my"))
 
         val assetsRoot = File("src/main/assets")
-        assertEquals(setOf("legal", "school", "web"), assetsRoot.listFiles()?.map { it.name }?.toSet())
+        assertEquals(setOf("school", "web"), assetsRoot.listFiles()?.map { it.name }?.toSet())
         val webRoot = File(assetsRoot, "web")
         assertEquals(setOf("load_failed.html"), webRoot.listFiles()?.map { it.name }?.toSet())
         val failurePage = File(webRoot, "load_failed.html")

@@ -11,29 +11,35 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.*
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.unit.dp
 import cn.campora.app.WebFailurePage
+import cn.campora.app.design.CampusHeaderBackDisc
+import cn.campora.app.design.CampusPalette
+import cn.campora.app.design.CampusTypography
 
 internal fun legalPageTitle(url: String): String? {
     if (!url.startsWith("https://")) return null
-    return when (LegalHtmlParser.resolveDocAsset(url.substringBefore('#').substringBefore('?').removeSuffix(".html"))) {
-        "terms.html" -> "使用条款"
-        "privacy.html" -> "隐私政策"
-        "licenses.html" -> "开源许可"
+    val normalized = url.trim().substringBefore('#').substringBefore('?').removeSuffix(".html").trimEnd('/')
+    return when (normalized) {
+        "https://campora.cn/terms", "https://www.campora.cn/terms" -> "使用条款"
+        "https://campora.cn/privacy", "https://www.campora.cn/privacy" -> "隐私政策"
+        "https://campora.cn/licenses", "https://www.campora.cn/licenses" -> "开源许可"
         else -> null
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LegalBrowser(startUrl: String, onExternal: (String) -> Unit, onClose: () -> Unit) {
     var current by rememberSaveable(startUrl) { mutableStateOf(startUrl) }
@@ -47,25 +53,51 @@ internal fun LegalBrowser(startUrl: String, onExternal: (String) -> Unit, onClos
 
     Dialog(
         onDismissRequest = ::back,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnClickOutside = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).safeDrawingPadding()) {
-            Box(Modifier.fillMaxWidth().height(52.dp)) {
-                IconButton(onClick = ::back, modifier = Modifier.align(Alignment.CenterStart)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(CampusPalette.lightBackground)
+                .navigationBarsPadding()
+        ) {
+            Box(Modifier.fillMaxWidth().background(CampusPalette.lightBackground)) {
+                CampusHeaderBackDisc(
+                    dark = false,
+                    ink = CampusPalette.lightInk,
+                    onClick = ::back
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
+                        .height(68.dp)
+                        .padding(horizontal = 76.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = legalPageTitle(current).orEmpty(),
+                        style = CampusTypography.topBarTitle,
+                        color = CampusPalette.lightInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Text(legalPageTitle(current).orEmpty(), Modifier.align(Alignment.Center),
-                    style = MaterialTheme.typography.titleMedium)
             }
             key(attempt) {
                 var failed by remember { mutableStateOf(false) }
                 var loading by remember { mutableStateOf(true) }
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     AndroidView(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().background(CampusPalette.lightBackground),
                         factory = { context ->
                             WebView(context).apply {
                                 browser = this
+                                setBackgroundColor(android.graphics.Color.parseColor("#F2F2F7"))
                                 settings.allowFileAccess = false
                                 settings.allowContentAccess = false
                                 webViewClient = object : WebViewClient() {
@@ -136,7 +168,11 @@ internal fun LegalBrowser(startUrl: String, onExternal: (String) -> Unit, onClos
                             }
                         }
                     } else if (loading) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().height(2.dp),
+                            color = CampusPalette.lightAccent,
+                            trackColor = Color.Transparent
+                        )
                     }
                 }
             }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -104,7 +105,7 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = ivory.copy(alpha = 0.72f), modifier = Modifier.size(18.dp))
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 lesson.name,
                 style = CampusTypography.coreValue.copy(
@@ -117,17 +118,48 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            val meta = listOf(
-                "${lesson.start.format(homeTimeFormat)} – ${lesson.end.format(homeTimeFormat)}",
-                lesson.room
-            ).filter { it.isNotBlank() }.joinToString(" · ")
-            Text(
-                meta,
-                style = CampusTypography.secondaryBody.copy(fontFeatureSettings = "tnum"),
-                color = ivory.copy(alpha = 0.80f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (lesson.room.isNotBlank()) {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.White.copy(alpha = 0.22f))
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = ivory,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            lesson.room,
+                            style = CampusTypography.secondaryBody.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = ivory,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Text(
+                    "${lesson.start.format(homeTimeFormat)} – ${lesson.end.format(homeTimeFormat)}",
+                    style = CampusTypography.secondaryBody.copy(
+                        fontSize = 13.5.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = ivory.copy(alpha = 0.88f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         if (ongoing) {
             Box(
@@ -167,9 +199,13 @@ internal val homeTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH
                     Spacer(Modifier.width(8.dp))
                     Text(
                         nextLesson.room,
-                        style = CampusTypography.caption,
-                        color = ivory.copy(alpha = 0.72f),
-                        maxLines = 1
+                        style = CampusTypography.caption.copy(fontWeight = FontWeight.SemiBold),
+                        color = ivory.copy(alpha = 0.92f),
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
                     )
                 }
             }

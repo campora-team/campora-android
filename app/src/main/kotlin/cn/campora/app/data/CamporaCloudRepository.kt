@@ -54,6 +54,10 @@ internal class CamporaCloudRepository(
         return dismissed.intersect(activeKeys)
     }
 
+    fun sendAnonymousPing(event: String) {
+        scope.launch { client.sendAnonymousPing(event) }
+    }
+
     fun refreshStartup() {
         scope.launch {
             client.fetchAppVersion().onSuccess { info ->

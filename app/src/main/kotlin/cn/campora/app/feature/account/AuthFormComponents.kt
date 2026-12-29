@@ -13,17 +13,19 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -44,16 +46,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.campora.app.R
 import cn.campora.app.design.*
+import kotlinx.coroutines.delay
 
 internal enum class AuthFlowStep {
     WELCOME,
+    LEGAL,
+    STATS,
+    ACCOUNT_CHOICE,
     EMAIL,
     VERIFY_CODE,
     SET_PASSWORD,
     ENTER_PASSWORD
 }
 
+internal val AuthFlowStep.isGuideStep: Boolean
+    get() = this == AuthFlowStep.WELCOME ||
+        this == AuthFlowStep.LEGAL ||
+        this == AuthFlowStep.STATS ||
+        this == AuthFlowStep.ACCOUNT_CHOICE
+
 internal val QqBrandBlue = Color(0xFF12B7F5)
+
+/** Extracts a 6-digit verification code from raw input or pasted email snippets. */
+internal fun extractOtpDigits(raw: String, length: Int = 6): String {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return ""
+    val exact = Regex("""(?<!\d)(\d{$length})(?!\d)""").find(trimmed)?.groupValues?.get(1)
+    if (exact != null) return exact
+    return trimmed.filter { it.isDigit() }.take(length)
+}
 
 @Composable
 internal fun QqSymbolGlyph(modifier: Modifier = Modifier) {
@@ -63,6 +84,147 @@ internal fun QqSymbolGlyph(modifier: Modifier = Modifier) {
         contentScale = ContentScale.Fit,
         modifier = modifier.size(22.dp)
     )
+}
+
+@Composable
+internal fun AuthOtpCodeField(
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    length: Int = 6,
+    enabled: Boolean,
+    readOnly: Boolean = false,
+    isError: Boolean,
+    ink: Color,
+    muted: Color,
+    outline: Color,
+    resendSeconds: Int,
+    onResend: () -> Unit,
+    onPasteClick: () -> Unit,
+    onDone: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    var cursorVisible by remember { mutableStateOf(true) }
+    val pine = CampusPalette.lightAccent
+    val jadeSoft = CampusPalette.lightAccentContainer
+
+    LaunchedEffect(focused, value.length) {
+        if (!focused || value.length >= length) {
+            cursorVisible = false
+            return@LaunchedEffect
+        }
+        cursorVisible = true
+        while (true) {
+            delay(520L)
+            cursorVisible = !cursorVisible
+        }
+    }
+
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            "6 位验证码",
+            Modifier.padding(start = 4.dp),
+            style = CampusTypography.caption.copy(fontWeight = FontWeight.Medium),
+            color = muted
+        )
+
+        BasicTextField(
+            value = value,
+            onValueChange = { raw ->
+                if (!readOnly && enabled) {
+                    onChange(extractOtpDigits(raw, length))
+                }
+            },
+            singleLine = true,
+            enabled = enabled,
+            readOnly = readOnly,
+            cursorBrush = SolidColor(Color.Transparent),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(onDone = { if (!readOnly) onDone() }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focused = it.isFocused }
+                .semantics { contentDescription = "6 位验证码输入框" },
+            decorationBox = {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    repeat(length) { idx ->
+                        val ch = value.getOrNull(idx)?.toString().orEmpty()
+                        val isActiveCell = focused && !isError && idx == value.length.coerceAtMost(length - 1) && (ch.isEmpty() || idx == length - 1)
+                        val borderColor = when {
+                            isError -> CampusDanger
+                            isActiveCell -> pine
+                            ch.isNotEmpty() -> ink.copy(alpha = 0.22f)
+                            else -> outline
+                        }
+                        val borderWidth = if (isActiveCell || isError) 1.5.dp else 0.7.dp
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(56.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White)
+                                .border(borderWidth, borderColor, RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            when {
+                                ch.isNotEmpty() -> Text(
+                                    text = ch,
+                                    fontSize = 22.sp,
+                                    lineHeight = 26.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ink,
+                                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+                                )
+                                isActiveCell && cursorVisible -> Box(
+                                    Modifier
+                                        .width(2.dp)
+                                        .height(22.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(pine)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        )
+
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            val canResend = enabled && !readOnly && resendSeconds == 0
+            Text(
+                text = if (resendSeconds > 0) "${resendSeconds}s 后可重新发送" else "重新发送验证码",
+                style = CampusTypography.caption.copy(
+                    fontWeight = if (canResend) FontWeight.SemiBold else FontWeight.Normal,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = if (canResend) pine else muted,
+                modifier = Modifier
+                    .clip(CampusShapes.pill)
+                    .campusClickable(enabled = canResend, role = Role.Button, onClick = onResend)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+            )
+            Text(
+                text = "粘贴验证码",
+                style = CampusTypography.caption.copy(fontWeight = FontWeight.SemiBold),
+                color = if (enabled && !readOnly) pine else muted,
+                modifier = Modifier
+                    .clip(CampusShapes.pill)
+                    .background(jadeSoft)
+                    .campusClickable(enabled = enabled && !readOnly, role = Role.Button, onClick = onPasteClick)
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+            )
+        }
+    }
 }
 
 @Composable
@@ -87,8 +249,13 @@ internal fun AuthCapsuleField(
 ) {
     val fill = Color.White
     val borderColor = if (isError) CampusDanger else outline
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, Modifier.padding(start = 20.dp), style = CampusTypography.body, color = muted)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            label,
+            Modifier.padding(start = 6.dp),
+            style = CampusTypography.caption.copy(fontWeight = FontWeight.Medium),
+            color = muted
+        )
         OutlinedTextField(
             value = value,
             onValueChange = { if (!readOnly) onChange(it) },
@@ -111,7 +278,7 @@ internal fun AuthCapsuleField(
                 unfocusedContainerColor = fill,
                 disabledContainerColor = fill,
                 errorContainerColor = fill,
-                focusedBorderColor = muted,
+                focusedBorderColor = CampusPalette.lightAccent,
                 unfocusedBorderColor = borderColor,
                 disabledBorderColor = outline,
                 errorBorderColor = CampusDanger,
@@ -119,7 +286,7 @@ internal fun AuthCapsuleField(
                 unfocusedTextColor = ink,
                 disabledTextColor = muted,
                 errorTextColor = ink,
-                cursorColor = ink
+                cursorColor = CampusPalette.lightAccent
             ),
             visualTransformation = visualTransformation,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),

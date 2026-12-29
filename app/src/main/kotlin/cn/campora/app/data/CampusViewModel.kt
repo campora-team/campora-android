@@ -88,14 +88,25 @@ class CampusViewModel(app: Application): AndroidViewModel(app) {
         repo.markAccountOnboardingSeenSync()
         run { repo.markAccountOnboardingSeen() }
     }
+    val usageStatsEnabled: StateFlow<Boolean> = repo.usageStatsEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    fun setUsageStatsEnabled(enabled: Boolean) = run { repo.setUsageStatsEnabled(enabled) }
     private val _reference = MutableStateFlow(JSONObject()); val reference = _reference.asStateFlow()
     internal var messagePage = ""
     private val _message = MutableStateFlow<Pair<String, String>?>(null)
     val message = _message.asStateFlow()
     internal val pendingShareImport = MutableStateFlow<String?>(null)
     internal fun consumePendingShareImport() { pendingShareImport.value = null }
+    private var launchPingSent = false
     init {
         cloud.refreshStartup()
+        viewModelScope.launch {
+            usageStatsEnabled.collect { enabled ->
+                if (enabled && !launchPingSent) {
+                    launchPingSent = true
+                    cloud.sendAnonymousPing("app_launch")
+                }
+            }
+        }
         viewModelScope.launch {
             selectedSchool.collectLatest { school ->
                 campusNews.loadSchool(school.id)

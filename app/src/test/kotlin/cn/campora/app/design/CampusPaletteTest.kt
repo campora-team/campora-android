@@ -11,12 +11,12 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
 class CampusPaletteTest {
-    @Test fun lightPaletteRemainsEditorialWarmAndCrisp() {
-        assertEquals(Color(0xFFF5F4F0), CampusPalette.lightBackground)
+    @Test fun lightPaletteRemainsCleanCoolGrayAndCrisp() {
+        assertEquals(Color(0xFFF2F2F7), CampusPalette.lightBackground)
         assertEquals(Color.White, CampusPalette.lightCard)
         assertEquals(Color.White, CampusPalette.lightPanel)
-        assertEquals(Color(0xFFE8E6DF), CampusPalette.lightControl)
-        assertEquals(Color(0xFFECEAE3), CampusPalette.lightSelected)
+        assertEquals(Color(0xFFE9E9EE), CampusPalette.lightControl)
+        assertEquals(Color(0xFFEAEAF0), CampusPalette.lightSelected)
         assertEquals(Color(0xFF0E4F43), CampusPalette.lightAccent)
         assertEquals(Color(0xFF1C1C1E).copy(alpha = 0.055f), CampusPalette.cardBorder(false))
         assertNull(CampusPalette.cardBorderBrush(false))
@@ -98,16 +98,16 @@ class CampusPaletteTest {
         )
         assertEquals(mapOf("theme_light_background" to hex(CampusPalette.lightBackground)), xmlColors)
         assertEquals(mapOf(
-            "theme_light_background" to "#FFF5F4F0",
+            "theme_light_background" to "#FFF2F2F7",
             "theme_light_card" to "#FFFFFFFF",
             "theme_light_panel" to "#FFFFFFFF",
-            "theme_light_control" to "#FFE8E6DF",
-            "theme_light_selected" to "#FFECEAE3",
+            "theme_light_control" to "#FFE9E9EE",
+            "theme_light_selected" to "#FFEAEAF0",
             "theme_light_ink" to "#FF1C1C1E",
             "theme_light_muted" to "#FF6E6E73",
             "theme_light_inactive_glyph" to "#FF86868B",
-            "theme_light_outline" to "#FFE6E4DD",
-            "theme_light_outline_strong" to "#FFC9C6BC",
+            "theme_light_outline" to "#FFE4E4EA",
+            "theme_light_outline_strong" to "#FFC8C8D0",
             "theme_light_accent" to "#FF0E4F43",
             "theme_light_on_accent" to "#FFFFFFFF",
             "theme_light_accent_container" to "#FFE6F0ED",

@@ -12,9 +12,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import cn.campora.app.motion.PageMotion
 
+private fun AuthFlowStep.layerBucket(): AuthFlowStep =
+    if (isGuideStep) AuthFlowStep.WELCOME else this
+
 internal fun authStepForward(from: AuthFlowStep, to: AuthFlowStep): Boolean = when {
-    from == AuthFlowStep.WELCOME -> true
-    to == AuthFlowStep.WELCOME -> false
+    from.isGuideStep && !to.isGuideStep -> true
+    !from.isGuideStep && to.isGuideStep -> false
     from == AuthFlowStep.EMAIL -> true
     to == AuthFlowStep.EMAIL -> false
     from == AuthFlowStep.VERIFY_CODE && to == AuthFlowStep.SET_PASSWORD -> true
@@ -31,66 +34,64 @@ internal fun AuthStepMotionLayers(
     onWelcomeFormProgress: ((Float) -> Unit)? = null,
     content: @Composable (AuthFlowStep) -> Unit
 ) {
-    var settledStep by remember { mutableStateOf(targetStep) }
+    val targetBucket = targetStep.layerBucket()
+    var settledBucket by remember { mutableStateOf(targetBucket) }
     var activeLeg by remember { mutableStateOf<Pair<AuthFlowStep, AuthFlowStep>?>(null) }
     val progress = remember { Animatable(1f) }
 
-    LaunchedEffect(targetStep) {
+    LaunchedEffect(targetBucket) {
         val currentLeg = activeLeg
-        if (currentLeg != null && targetStep == currentLeg.first) {
-            // Reversing mid-flight: keep activeLeg unchanged and animate progress back to 0f atomically.
+        if (currentLeg != null && targetBucket == currentLeg.first) {
             progress.animateTo(
                 targetValue = 0f,
                 animationSpec = PageMotion.scalar()
             )
-            settledStep = targetStep
+            settledBucket = targetBucket
             activeLeg = null
             progress.snapTo(1f)
             return@LaunchedEffect
         }
-        val from = if (currentLeg != null) currentLeg.second else settledStep
-        if (from == targetStep) {
+        val from = if (currentLeg != null) currentLeg.second else settledBucket
+        if (from == targetBucket) {
             activeLeg = null
             progress.snapTo(1f)
             return@LaunchedEffect
         }
         progress.snapTo(0f)
-        activeLeg = from to targetStep
+        activeLeg = from to targetBucket
         progress.animateTo(
             targetValue = 1f,
             animationSpec = PageMotion.scalar()
         )
-        settledStep = targetStep
+        settledBucket = targetBucket
         activeLeg = null
         progress.snapTo(1f)
     }
 
-    val moving = activeLeg != null || settledStep != targetStep
-    val from = activeLeg?.first ?: settledStep
-    val to = activeLeg?.second ?: targetStep
-    val p = if (activeLeg == null && settledStep != targetStep) 0f else progress.value.coerceIn(0f, 1f)
-    val welcomeTransition = moving && (from == AuthFlowStep.WELCOME || to == AuthFlowStep.WELCOME)
+    val moving = activeLeg != null || settledBucket != targetBucket
+    val from = activeLeg?.first ?: settledBucket
+    val to = activeLeg?.second ?: targetBucket
+    val p = if (activeLeg == null && settledBucket != targetBucket) 0f else progress.value.coerceIn(0f, 1f)
+    val guideTransition = moving && (from == AuthFlowStep.WELCOME || to == AuthFlowStep.WELCOME)
     val forward = authStepForward(from, to)
 
     val liveWelcomeFormProgress = when {
-        !moving -> if (settledStep == AuthFlowStep.WELCOME) 0f else 1f
+        !moving -> if (settledBucket == AuthFlowStep.WELCOME) 0f else 1f
         from == AuthFlowStep.WELCOME -> p
         to == AuthFlowStep.WELCOME -> 1f - p
         else -> 1f
     }
     SideEffect { onWelcomeFormProgress?.invoke(liveWelcomeFormProgress) }
 
-    // Always keep an opaque backdrop behind all auth steps so 50/50 crossfade (including WELCOME <-> EMAIL) never leaks Home.
-    // Unified single layer loop: active steps keep the exact same Compose slot across transition start and end.
-    val layers = remember(settledStep, from, to, moving) {
-        if (!moving || from == to) listOf(settledStep) else listOf(from, to)
+    val layers = remember(settledBucket, from, to, moving) {
+        if (!moving || from == to) listOf(settledBucket) else listOf(from, to)
     }
     Box(Modifier.fillMaxSize().clipToBounds().background(bg)) {
-        layers.forEach { layer ->
-            key(layer) {
-                val isTo = layer == to
-                val isWelcome = layer == AuthFlowStep.WELCOME
-                val upper = if (welcomeTransition) !isWelcome else if (forward) isTo else !isTo
+        layers.forEach { bucket ->
+            key(bucket) {
+                val isTo = bucket == to
+                val isGuide = bucket == AuthFlowStep.WELCOME
+                val upper = if (guideTransition) !isGuide else if (forward) isTo else !isTo
                 Box(
                     Modifier.fillMaxSize()
                         .zIndex(if (upper) 1f else 0f)
@@ -98,8 +99,8 @@ internal fun AuthStepMotionLayers(
                             if (!moving || from == to) {
                                 translationX = 0f
                                 alpha = 1f
-                            } else if (welcomeTransition) {
-                                if (isWelcome) {
+                            } else if (guideTransition) {
+                                if (isGuide) {
                                     translationX = 0f
                                     alpha = if (forward) PageMotion.outgoingAlpha(p) else PageMotion.incomingAlpha(p)
                                 } else {
@@ -119,7 +120,12 @@ internal fun AuthStepMotionLayers(
                         }
                         .background(bg)
                 ) {
-                    content(layer)
+                    val renderStep = if (isGuide) {
+                        if (targetStep.isGuideStep) targetStep else AuthFlowStep.ACCOUNT_CHOICE
+                    } else {
+                        bucket
+                    }
+                    content(renderStep)
                 }
             }
         }

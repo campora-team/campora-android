@@ -81,6 +81,11 @@ internal interface CamporaCloudGateway {
     suspend fun deleteCloudAccount(token: String): Result<Unit>
     suspend fun fetchAppVersion(): Result<CamporaAppVersionInfo>
     suspend fun fetchNotices(): Result<List<CamporaCloudNotice>>
+    suspend fun sendAnonymousPing(
+        event: String,
+        appVersion: String = BuildConfig.VERSION_NAME,
+        androidSdk: Int = android.os.Build.VERSION.SDK_INT
+    ): Boolean = false
 }
 
 private inline fun <T> runCloudCatching(block: () -> T): Result<T> =
@@ -537,5 +542,24 @@ internal class CamporaCloudClient(
             val req = Request.Builder().url(url("/v1/notices")).get().build()
             CamporaCloudCodec.parseNotices(executeJson(req))
         }
+    }
+
+    override suspend fun sendAnonymousPing(
+        event: String,
+        appVersion: String,
+        androidSdk: Int
+    ): Boolean = withContext(ioDispatcher) {
+        runCloudCatching {
+            val payload = JSONObject()
+                .put("event", event)
+                .put("appVersion", appVersion)
+                .put("androidSdk", androidSdk)
+                .toString()
+            val req = Request.Builder()
+                .url(url("/v1/telemetry/ping"))
+                .post(payload.toRequestBody(jsonMedia))
+                .build()
+            http.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
     }
 }

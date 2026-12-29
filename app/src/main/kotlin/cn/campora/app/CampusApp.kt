@@ -171,19 +171,15 @@ import cn.campora.app.school.*
     val settingsShowing=motion.from.settings!=null || motion.to.settings!=null
     val scannerShowing=motion.from.scanner || motion.to.scanner
     var drawerAnimation by remember { mutableStateOf<Job?>(null) }
-    var drawerHapticFired by remember { mutableStateOf(false) }
     val drawerToast = remember { CampusToastController() }
     fun settleDrawer(open:Boolean, onSettled: (() -> Unit)? = null) {
         if(!open && !drawerOpen && drawerProgress==0f) { onSettled?.invoke(); return }
         drawerAnimation?.cancel()
-        val wasFullyOpen = drawerProgress >= 0.99f
         drawerOpen=open
         if(open) {
             focusManager.clearFocus()
             keyboard?.hide()
             drawerToast.dismissPage()
-        } else {
-            drawerHapticFired = false
         }
         val duration = if(open) PushDrawerMotion.expandDurationMs else PushDrawerMotion.collapseDurationMs
         drawerAnimation=scope.launch {
@@ -195,14 +191,6 @@ import cn.campora.app.school.*
                 drawerProgress=value.coerceIn(0f,1f)
             }
             drawerProgress=if(open) 1f else 0f
-            if(open && !wasFullyOpen && !drawerHapticFired) {
-                drawerHapticFired = true
-                if(hapticsEnabled) {
-                    runCatching {
-                        activity?.window?.decorView?.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                    }
-                }
-            }
             onSettled?.invoke()
         }
     }
@@ -520,7 +508,7 @@ import cn.campora.app.school.*
         var onboardingFormProgress by remember { mutableFloatStateOf(0f) }
         var onboardingExitFromWelcome by remember { mutableStateOf(true) }
         SideEffect {
-            if (showOnboarding) onboardingExitFromWelcome = (onboardingStep == AuthFlowStep.WELCOME)
+            if (showOnboarding) onboardingExitFromWelcome = onboardingStep.isGuideStep
         }
         val onboardingAnim = remember { Animatable(if (showOnboarding) 1f else 0f) }
         LaunchedEffect(showOnboarding) {
@@ -530,7 +518,7 @@ import cn.campora.app.school.*
                     animationSpec = tween(220, easing = FastOutSlowInEasing)
                 )
             } else if (onboardingAnim.value > 0.001f) {
-                val fromWelcome = (onboardingStep == AuthFlowStep.WELCOME)
+                val fromWelcome = onboardingStep.isGuideStep
                 onboardingExitFromWelcome = fromWelcome
                 onboardingAnim.animateTo(
                     targetValue = 0f,
@@ -1072,6 +1060,7 @@ import cn.campora.app.school.*
                     onStepChange={ setOnboardingStep(it) },
                     onWelcomeFormProgress={ onboardingFormProgress = it },
                     onHoldForSuccess={ onboardingQqSuccessHold = it },
+                    onSetUsageStats=vm::setUsageStatsEnabled,
                     onSkip={ onboardingDismissed = true; vm.markAccountOnboardingSeen() },
                     onAuthenticated={ onboardingDismissed = true; onboardingQqSuccessHold = false; vm.markAccountOnboardingSeen() }
                 )
@@ -1256,7 +1245,7 @@ import cn.campora.app.school.*
                         when {
                             aiOpen -> aiOpen = false
                             downloadsOpen -> downloadsOpen = false
-                            showOnboarding && onboardingStep != AuthFlowStep.WELCOME -> onboardingBackAction?.invoke()
+                            showOnboarding && !onboardingStep.isGuideStep -> onboardingBackAction?.invoke()
                             authOverlayShowing -> authOverlayBackAction?.invoke()
                             settingsOpen -> settingsHeader?.back?.invoke() ?: exitSettings()
                             scannerOpen -> scannerOpen = false

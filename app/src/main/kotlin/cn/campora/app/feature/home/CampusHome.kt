@@ -234,39 +234,53 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
 
     Page(state = listState, verticalSpacing = 0.dp) {
         item(key = "home-date-week") {
-            val dateLabel = "${date.monthValue}月${date.dayOfMonth}日 周${homeWeekdays[date.dayOfWeek.value - 1]}"
-            val subLabel = when {
-                week != null && courses.isNotEmpty() -> "第${week}周 · 今日 ${courses.size} 节课"
-                week != null -> "第${week}周 · 今日无课"
-                courses.isNotEmpty() -> "今日 ${courses.size} 节课"
-                else -> "今日无课"
-            }
+            val dateLabel = "${date.monthValue}月${date.dayOfMonth}日 周${homeWeekdays[date.dayOfWeek.value - 1]}" +
+                (week?.let { " · 第${it}周" }.orEmpty())
+            val hasCourses = courses.isNotEmpty()
             Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp)
-                    .padding(bottom = CampusSpacing.cardGap)
+                    .padding(bottom = 8.dp)
                     .animateItem(placementSpec = placementSpec),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     dateLabel,
-                    style = CampusTypography.sectionTitle.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.3).sp
+                    style = CampusTypography.secondaryBody.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.2).sp,
+                        fontFeatureSettings = "tnum"
                     ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = CampusPalette.lightInk,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                Text(
-                    subLabel,
-                    style = CampusTypography.caption.copy(fontWeight = FontWeight.SemiBold),
-                    color = CampusPalette.lightAccent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Spacer(Modifier.width(8.dp))
+                if (hasCourses) {
+                    Text(
+                        "今日 ${courses.size} 节课",
+                        style = CampusTypography.badge.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = CampusPalette.lightAccent,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(CampusShapes.pill)
+                            .background(CampusPalette.lightAccentContainer)
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                    )
+                } else {
+                    Text(
+                        "今日无课",
+                        style = CampusTypography.caption.copy(fontWeight = FontWeight.Medium),
+                        color = CampusPalette.lightMuted,
+                        maxLines = 1
+                    )
+                }
             }
         }
         item(key = "home-cloud-notices") {
@@ -457,6 +471,7 @@ private fun HomeSummarySheet(
         contentColor = ink,
         tonalElevation = 0.dp,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         dragHandle = {
             Box(
                 Modifier

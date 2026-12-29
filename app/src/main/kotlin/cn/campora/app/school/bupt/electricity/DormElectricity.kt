@@ -180,28 +180,69 @@ internal fun DormElectricity(@Suppress("UNUSED_PARAMETER") open: (String) -> Uni
                         )
                     }
                 }
-                if (!state.picking && state.record == null && state.message.isNotEmpty()) {
+                if (!state.picking && state.message.isNotEmpty()) {
                     item(key = "power-warning") { CampusHintNote(state.message, color = CampusPalette.lightWarning) }
                 }
-                item(key = "power-records") {
-                    CampusListGroup {
-                        CampusListRow(
-                            title = PowerRecord.DAILY.title,
-                            subtitle = "每日用电趋势与明细",
-                            large = true,
-                            enabled = !state.busy,
-                            trailing = CampusRowTrailing.CHEVRON,
-                            onClick = { state.show(PowerRecord.DAILY) }
-                        )
-                        CampusDivider(startIndent = CampusSpacing.rowHorizontal)
-                        CampusListRow(
-                            title = PowerRecord.CREDIT.title,
-                            subtitle = "按年查看历史充值记录",
-                            large = true,
-                            enabled = !state.busy,
-                            trailing = CampusRowTrailing.CHEVRON,
-                            onClick = { state.show(PowerRecord.CREDIT) }
-                        )
+                item(key = "power-record-tabs") {
+                    CampusSegmentedControl(
+                        options = listOf(
+                            PowerRecord.DAILY to PowerRecord.DAILY.title,
+                            PowerRecord.CREDIT to PowerRecord.CREDIT.title
+                        ),
+                        selectedOption = state.activeRecord,
+                        modifier = Modifier.fillMaxWidth(),
+                        onSelect = state::selectRecord
+                    )
+                }
+                item(key = "power-records-inline") {
+                    val kind = state.activeRecord
+                    val history = if (kind == PowerRecord.DAILY) state.dailyHistory else state.creditHistory
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        when {
+                            history != null -> Records(kind, history, loading = state.recordBusy) { period ->
+                                state.loadRecord(kind, period)
+                            }
+                            state.recordBusy || state.busy -> Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(CampusShapes.contentCard)
+                                    .background(Color.White)
+                                    .border(0.6.dp, PowerHairline, CampusShapes.contentCard)
+                                    .height(140.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(Modifier.size(24.dp), color = PowerPine, strokeWidth = 2.4.dp)
+                            }
+                            state.recordError.isNotBlank() -> Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(CampusShapes.contentCard)
+                                    .background(Color.White)
+                                    .border(0.6.dp, PowerHairline, CampusShapes.contentCard)
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                CampusHintNote(state.recordError)
+                                CampusButton("重新加载", Modifier.fillMaxWidth(), style = CampusButtonStyle.SECONDARY) {
+                                    state.loadRecord(kind)
+                                }
+                            }
+                            else -> Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(CampusShapes.contentCard)
+                                    .background(Color.White)
+                                    .border(0.6.dp, PowerHairline, CampusShapes.contentCard)
+                                    .padding(horizontal = 16.dp, vertical = 20.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "点击上方重新加载${kind.title}",
+                                    style = CampusTypography.secondaryBody,
+                                    color = CampusPalette.lightMuted
+                                )
+                            }
+                        }
                     }
                 }
                 item(key = "power-meter-info") {
@@ -266,7 +307,7 @@ internal fun DormElectricity(@Suppress("UNUSED_PARAMETER") open: (String) -> Uni
                     }
                 }
             }
-            if (data == null && !state.picking && state.record == null && state.message.isNotEmpty()) {
+            if (data == null && !state.picking && state.message.isNotEmpty()) {
                 item(key = "power-error") { CampusHintNote(state.message, color = CampusPalette.lightDanger) }
             }
             item(key = "power-footnote") {
@@ -274,7 +315,7 @@ internal fun DormElectricity(@Suppress("UNUSED_PARAMETER") open: (String) -> Uni
             }
         }
     }
-    if (state.picking || state.record != null) PowerSheet(state)
+    if (state.picking) PowerSheet(state)
     if (removing) {
         SchoolConfirmationCard(
             title = "移除本机房间？",
@@ -327,7 +368,6 @@ private fun Metric(label: String, value: String, unit: String, modifier: Modifie
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PowerSheet(state: DormPowerState) {
-    val kind = state.record
     val titles = listOf("选择校区", "选择园区", "选择楼栋", "选择楼层", "选择房间", "确认房间")
     ModalBottomSheet(
         onDismissRequest = state::dismiss,
@@ -335,6 +375,7 @@ private fun PowerSheet(state: DormPowerState) {
         containerColor = CampusPalette.lightBackground,
         contentColor = CampusPalette.lightInk,
         tonalElevation = 0.dp,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         dragHandle = {
             Box(
                 Modifier
@@ -359,7 +400,7 @@ private fun PowerSheet(state: DormPowerState) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    kind?.title ?: titles[state.parts.size.coerceAtMost(titles.lastIndex)],
+                    titles[state.parts.size.coerceAtMost(titles.lastIndex)],
                     Modifier.weight(1f),
                     style = CampusTypography.sectionTitle.copy(fontSize = 18.5.sp, fontWeight = FontWeight.Bold),
                     color = CampusPalette.lightInk
@@ -376,7 +417,7 @@ private fun PowerSheet(state: DormPowerState) {
                     Icon(Icons.Default.Close, "关闭", tint = CampusPalette.lightInk, modifier = Modifier.size(16.dp))
                 }
             }
-            if (kind == null && state.parts.isNotEmpty()) {
+            if (state.parts.isNotEmpty()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -404,11 +445,8 @@ private fun PowerSheet(state: DormPowerState) {
                 state.message.isNotBlank() -> {
                     CampusHintNote(state.message)
                     CampusButton("重试", Modifier.fillMaxWidth()) {
-                        if (kind == null) state.pick() else state.show(kind)
+                        state.pick()
                     }
-                }
-                kind != null -> state.history?.let { data ->
-                    Records(kind, data) { period -> state.show(kind, period) }
                 }
                 else -> {
                     val depth = state.parts.size
@@ -466,7 +504,12 @@ private fun PowerSheet(state: DormPowerState) {
 }
 
 @Composable
-private fun Records(kind: PowerRecord, data: PowerHistory, change: (String) -> Unit) {
+private fun Records(
+    kind: PowerRecord,
+    data: PowerHistory,
+    loading: Boolean = false,
+    change: (String) -> Unit
+) {
     val yearly = kind == PowerRecord.CREDIT
     val now = YearMonth.now(ZoneId.of("Asia/Shanghai"))
     val latest = if (yearly) now.year.toString() else now.toString()
@@ -487,16 +530,16 @@ private fun Records(kind: PowerRecord, data: PowerHistory, change: (String) -> U
             "‹",
             fontSize = 20.sp,
             fontWeight = FontWeight.Medium,
-            color = PowerPine,
+            color = if (loading) Color(0xFFC2C0B9) else PowerPine,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .size(34.dp)
                 .clip(CircleShape)
-                .campusClickable(role = Role.Button) { change(kind.shift(data.period, -1)) }
+                .campusClickable(enabled = !loading, role = Role.Button) { change(kind.shift(data.period, -1)) }
                 .wrapContentHeight(Alignment.CenterVertically)
         )
         Text(
-            data.period,
+            if (loading) "${data.period} · 加载中" else data.period,
             style = CampusTypography.listTitleMedium.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontFeatureSettings = "tnum"
@@ -507,12 +550,12 @@ private fun Records(kind: PowerRecord, data: PowerHistory, change: (String) -> U
             "›",
             fontSize = 20.sp,
             fontWeight = FontWeight.Medium,
-            color = if (canNext) PowerPine else Color(0xFFC2C0B9),
+            color = if (canNext && !loading) PowerPine else Color(0xFFC2C0B9),
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .size(34.dp)
                 .clip(CircleShape)
-                .campusClickable(enabled = canNext, role = Role.Button) { change(kind.shift(data.period, 1)) }
+                .campusClickable(enabled = canNext && !loading, role = Role.Button) { change(kind.shift(data.period, 1)) }
                 .wrapContentHeight(Alignment.CenterVertically)
         )
     }
@@ -534,8 +577,8 @@ private fun Records(kind: PowerRecord, data: PowerHistory, change: (String) -> U
             )
         }
         CampusListGroup {
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp)) {
-                itemsIndexed(data.rows) { i, row ->
+            Column(Modifier.fillMaxWidth()) {
+                data.rows.forEachIndexed { i, row ->
                     if (i > 0) CampusDivider(startIndent = 14.dp)
                     val date = row.first()
                     val isSelected = selectedDate != null && date == selectedDate
@@ -576,8 +619,8 @@ private fun Records(kind: PowerRecord, data: PowerHistory, change: (String) -> U
         }
     } else {
         CampusListGroup {
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
-                itemsIndexed(data.rows) { i, row ->
+            Column(Modifier.fillMaxWidth()) {
+                data.rows.forEachIndexed { i, row ->
                     if (i > 0) CampusDivider(startIndent = 14.dp)
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),

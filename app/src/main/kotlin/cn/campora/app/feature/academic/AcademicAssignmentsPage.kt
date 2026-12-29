@@ -88,7 +88,8 @@ import cn.campora.app.motion.CampusMorphPair
             lineHeight = 18.sp,
             color = muted,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
         )
     }
 }
@@ -325,12 +326,12 @@ import cn.campora.app.motion.CampusMorphPair
         }
 
         item(key = "assignments-card") {
-            val containerShape = RoundedCornerShape(24.dp)
+            val containerShape = CampusShapes.heroCard
             Column(
                 Modifier.fillMaxWidth()
                     .clip(containerShape)
                     .background(cardFill)
-                    .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, containerShape) else Modifier)
+                    .then(if (cardStroke.alpha > 0f) Modifier.border(0.6.dp, cardStroke, containerShape) else Modifier)
             ) {
                 if (visibleRows.isEmpty()) {
                     Column(

@@ -20,8 +20,11 @@ internal class DormPowerState(
     var picking by mutableStateOf(false)
     var parts by mutableStateOf(emptyList<String>())
     var choices by mutableStateOf(emptyList<String>())
-    var record by mutableStateOf<PowerRecord?>(null)
-    var history by mutableStateOf<PowerHistory?>(null)
+    var activeRecord by mutableStateOf(PowerRecord.DAILY)
+    var dailyHistory by mutableStateOf<PowerHistory?>(null)
+    var creditHistory by mutableStateOf<PowerHistory?>(null)
+    var recordBusy by mutableStateOf(false)
+    var recordError by mutableStateOf("")
     private var job: Job? = null
 
     private fun run(block: suspend () -> Unit) {
@@ -53,11 +56,33 @@ internal class DormPowerState(
         }
     }
 
+    private suspend fun fetchRecordInternal(room: DormRoom, kind: PowerRecord, period: String? = null) {
+        recordBusy = true
+        recordError = ""
+        try {
+            val res = web.history(room, kind, period)
+            if (kind == PowerRecord.DAILY) dailyHistory = res else creditHistory = res
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: java.net.UnknownHostException) {
+            recordError = "当前离线，请联网后重试。"
+        } catch (_: Exception) {
+            recordError = "暂时无法加载${kind.title}，请稍后重试。"
+        } finally {
+            recordBusy = false
+        }
+    }
+
     private suspend fun update(room: DormRoom, selected: Boolean = false) {
         val result = web.query(room, selected)
         reading = result
         cached = false
         picking = false
+        if (selected) {
+            dailyHistory = null
+            creditHistory = null
+            activeRecord = PowerRecord.DAILY
+        }
         try {
             store.save(result)
         } catch (e: CancellationException) {
@@ -65,7 +90,11 @@ internal class DormPowerState(
         } catch (_: Exception) {
             message = "已查到电费，但未能保存到本机。"
         }
+        fetchRecordInternal(result.room, activeRecord, periodFor(activeRecord))
     }
+
+    private fun periodFor(kind: PowerRecord): String? =
+        if (kind == PowerRecord.DAILY) dailyHistory?.period else creditHistory?.period
 
     fun reload() = run {
         reading?.let {
@@ -94,11 +123,27 @@ internal class DormPowerState(
         update(DormRoom(parts), selected = true)
     }
 
-    fun show(kind: PowerRecord, period: String? = null) = run {
-        val room = reading?.room ?: return@run
-        record = kind
-        history = null
-        history = web.history(room, kind, period)
+    fun selectRecord(kind: PowerRecord) {
+        activeRecord = kind
+        recordError = ""
+        val cachedForKind = if (kind == PowerRecord.DAILY) dailyHistory else creditHistory
+        if (cachedForKind == null && !busy) {
+            loadRecord(kind)
+        }
+    }
+
+    fun loadRecord(kind: PowerRecord, period: String? = null) {
+        val room = reading?.room ?: return
+        activeRecord = kind
+        if (busy) return
+        busy = true
+        job = scope.launch {
+            try {
+                fetchRecordInternal(room, kind, period)
+            } finally {
+                busy = false
+            }
+        }
     }
 
     fun dismiss() {
@@ -107,8 +152,6 @@ internal class DormPowerState(
             web.invalidate()
         }
         picking = false
-        record = null
-        history = null
         message = ""
     }
 
@@ -116,6 +159,10 @@ internal class DormPowerState(
         store.save(null)
         reading = null
         cached = false
+        dailyHistory = null
+        creditHistory = null
+        recordError = ""
+        activeRecord = PowerRecord.DAILY
         parts = emptyList()
         choices = emptyList()
         web.invalidate()

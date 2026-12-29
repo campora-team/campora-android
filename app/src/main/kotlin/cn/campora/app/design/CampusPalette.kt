@@ -4,19 +4,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /** Campora's Editorial Campus light-only palette:
- * #F5F4F0 warm paper canvas + crisp #FFFFFF cards with 0.6dp warm hairline + #0E4F43 pine anchor. */
+ * #F2F2F7 clean neutral cool-gray canvas + crisp #FFFFFF cards with 0.6dp hairline + #0E4F43 pine anchor. */
 internal object CampusPalette {
-    val lightBackground = Color(0xFFF5F4F0)
+    val lightBackground = Color(0xFFF2F2F7)
     val lightCard = Color.White
     val lightPanel = Color.White
-    val lightControl = Color(0xFFE8E6DF)
-    // Warm soft pill highlight matching the paper canvas
-    val lightSelected = Color(0xFFECEAE3)
+    val lightControl = Color(0xFFE9E9EE)
+    // Soft neutral pill highlight matching the cool-gray canvas
+    val lightSelected = Color(0xFFEAEAF0)
     val lightInk = Color(0xFF1C1C1E)
     val lightMuted = Color(0xFF6E6E73)
     val lightInactiveGlyph = Color(0xFF86868B)
-    val lightOutline = Color(0xFFE6E4DD)
-    val lightOutlineStrong = Color(0xFFC9C6BC)
+    val lightOutline = Color(0xFFE4E4EA)
+    val lightOutlineStrong = Color(0xFFC8C8D0)
     val lightAccent = Color(0xFF0E4F43)
     val lightOnAccent = Color.White
     val lightAccentContainer = Color(0xFFE6F0ED)
