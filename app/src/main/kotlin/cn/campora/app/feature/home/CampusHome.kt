@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
@@ -448,7 +447,7 @@ private fun dashboardLessons(data: JSONObject, snapshot: JSONObject?, date: Loca
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun HomeSummarySheet(
     kind: String,
@@ -459,36 +458,26 @@ private fun HomeSummarySheet(
 ) {
     val isAssignments = kind == "assignments"
     val sheetHeight = (LocalConfiguration.current.screenHeightDp * 0.50f).dp
+    val navBottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val pine = Color(0xFF0E4F43)
     val jadeSoft = Color(0xFFE6F0ED)
     val hairline = Color(0x0F1C1C1E)
-    ModalBottomSheet(
+    CampusModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = CampusPalette.lightBackground,
         contentColor = ink,
         tonalElevation = 0.dp,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        dragHandle = {
-            Box(
-                Modifier
-                    .padding(top = 10.dp, bottom = 2.dp)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x241C1C1E))
-            )
-        }
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .height(sheetHeight)
-                .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = 6.dp, bottom = 16.dp),
+                .padding(top = 6.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -529,12 +518,16 @@ private fun HomeSummarySheet(
             }
             if (isAssignments) {
                 if (pendingAssignments.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxWidth().weight(1f).padding(bottom = navBottom + 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text("当前没有待交作业", style = CampusTypography.secondaryBody, color = muted)
                     }
                 } else {
                     LazyColumn(
                         Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(bottom = navBottom + 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(pendingAssignments, key = { it.text("id").ifBlank { it.text("title") + it.text("due") } }) { item ->
@@ -586,12 +579,16 @@ private fun HomeSummarySheet(
                 }
             } else {
                 if (upcomingExams.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxWidth().weight(1f).padding(bottom = navBottom + 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text("未来 30 天内暂无考试安排", style = CampusTypography.secondaryBody, color = muted)
                     }
                 } else {
                     LazyColumn(
                         Modifier.fillMaxWidth().weight(1f),
+                        contentPadding = PaddingValues(bottom = navBottom + 16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(upcomingExams) { exam ->

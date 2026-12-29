@@ -8,7 +8,7 @@ internal sealed interface SchoolSelectionDestination {
 
 /** Management pages share the existing renderer, but not the Settings root. */
 internal object PersonalManagementNavigation {
-    fun isSchoolPage(page:String)=page in setOf("学校","选择学校","切换学校","统一身份认证","教务查询","本地信息","认证错误码说明")
+    fun isSchoolPage(page:String)=page in setOf("学校","选择学校","切换学校","统一身份认证","教务查询","考勤记录","认证错误码说明")
     fun section(route:String,schoolId:String):String? {
         val selected=CampusSchools.isSelected(schoolId)
         return when(route) {
@@ -20,7 +20,7 @@ internal object PersonalManagementNavigation {
             "drawer/inbox" -> "收件箱"
             "my/profile" -> "编辑资料"
             "my/school" -> if(selected) "学校" else "选择学校"
-            "my/local" -> if(selected) "本地信息" else "选择学校"
+            "my/local" -> if(selected) "考勤记录" else "选择学校"
             "my/auth" -> if(selected) "统一身份认证" else "选择学校"
             "my/academic" -> when {
                 cn.campora.app.school.api.SchoolProviders.resolve(schoolId).supportsMobileAcademic -> "教务查询"
@@ -32,7 +32,7 @@ internal object PersonalManagementNavigation {
     }
     fun initialStack(section:String):List<String> = when(section) {
         "账户" -> listOf("账户与安全")
-        "学校","选择学校","账户与安全","个性化","关于","通知中心","收件箱","编辑资料","统一身份认证","教务查询","本地信息" -> listOf(section)
+        "学校","选择学校","账户与安全","个性化","关于","通知中心","收件箱","编辑资料","统一身份认证","教务查询","考勤记录" -> listOf(section)
         else -> listOf("")
     }
     fun afterSchoolSelection(origin:List<String>,target:String):SchoolSelectionDestination {

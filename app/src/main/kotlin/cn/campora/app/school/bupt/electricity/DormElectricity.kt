@@ -369,22 +369,12 @@ private fun Metric(label: String, value: String, unit: String, modifier: Modifie
 @Composable
 private fun PowerSheet(state: DormPowerState) {
     val titles = listOf("选择校区", "选择园区", "选择楼栋", "选择楼层", "选择房间", "确认房间")
-    ModalBottomSheet(
+    CampusModalBottomSheet(
         onDismissRequest = state::dismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = CampusPalette.lightBackground,
         contentColor = CampusPalette.lightInk,
         tonalElevation = 0.dp,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        dragHandle = {
-            Box(
-                Modifier
-                    .padding(top = 10.dp, bottom = 2.dp)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x241C1C1E))
-            )
-        },
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(

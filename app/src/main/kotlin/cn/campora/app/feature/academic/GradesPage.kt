@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
@@ -731,22 +730,12 @@ private fun GradeDetailBottomSheet(
         String.format(Locale.US, "%.1f%%", (course.creditValue / totalTermCredits) * 100.0)
     } else "—"
 
-    ModalBottomSheet(
+    CampusModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = CampusPalette.lightBackground,
         contentColor = CampusPalette.lightInk,
         tonalElevation = 0.dp,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        dragHandle = {
-            Box(
-                Modifier
-                    .padding(top = 10.dp, bottom = 2.dp)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x241C1C1E))
-            )
-        },
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(

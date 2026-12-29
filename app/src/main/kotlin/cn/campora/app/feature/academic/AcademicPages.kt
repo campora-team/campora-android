@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -69,6 +68,7 @@ import cn.campora.app.design.CampusDivider
 import cn.campora.app.design.CampusHintNote
 import cn.campora.app.design.CampusListGroup
 import cn.campora.app.design.CampusListRow
+import cn.campora.app.design.CampusModalBottomSheet
 import cn.campora.app.design.CampusOverflowMenu
 import cn.campora.app.design.CampusRowTrailing
 import cn.campora.app.design.CampusSegmentedControl
@@ -268,15 +268,14 @@ private val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
         val isToday = targetDate == now.toLocalDate()
         val dueRows = dueRowsByDay[selectedDueDay].orEmpty()
         val sheetTitle = if (isToday) "今日截止作业" else "${targetDate.monthValue}/${targetDate.dayOfMonth} 截止作业"
-        ModalBottomSheet(
+        CampusModalBottomSheet(
             onDismissRequest = { dueSheetOpen = false },
             sheetState = sheetState,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = CampusPalette.card(dark),
             contentColor = colors.onSurface,
             tonalElevation = 0.dp,
-            dragHandle = null,
-            contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+            dragHandle = null
         ) {
             Column(
                 Modifier.fillMaxWidth()

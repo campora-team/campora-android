@@ -78,15 +78,14 @@ internal object CourseSheetInfo {
     val colors = MaterialTheme.colorScheme
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    ModalBottomSheet(
+    CampusModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = CampusPalette.card(dark),
         contentColor = colors.onSurface,
         tonalElevation = 0.dp,
-        dragHandle = null,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+        dragHandle = null
     ) {
         Column(
             Modifier.fillMaxWidth()

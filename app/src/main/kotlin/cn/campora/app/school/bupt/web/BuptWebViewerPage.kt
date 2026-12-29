@@ -36,6 +36,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +58,7 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
  *  Injects persisted encrypted auth.bupt.edu.cn CAS cookies before load so BUPT SSO opens
  *  without re-entering passwords. Strictly restricted to *.bupt.edu.cn; external URLs hand off
  *  to system Custom Tabs. Never replaces Campora's native Compose screens. */
+@OptIn(ExperimentalLayoutApi::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable internal fun BuptWebViewerPage(
     title: String,
@@ -76,20 +79,45 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
     val muted = CampusPalette.muted(dark)
     val accent = CampusPalette.accent(dark)
 
-    var renderer by remember { mutableIntStateOf(0) }
-    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var webMounted by remember(initialUrl) { mutableStateOf(false) }
+    var renderer by remember(initialUrl) { mutableIntStateOf(0) }
+    var activeRenderer by remember(initialUrl) { mutableIntStateOf(0) }
+    var webViewRef by remember(initialUrl) { mutableStateOf<WebView?>(null) }
     var loadFailed by remember(initialUrl) { mutableStateOf(false) }
-    var progress by remember { mutableIntStateOf(0) }
-    var loading by remember { mutableStateOf(true) }
+    var pageReady by remember(initialUrl) { mutableStateOf(false) }
+    var progress by remember(initialUrl) { mutableIntStateOf(0) }
+    var loading by remember(initialUrl) { mutableStateOf(true) }
     var currentUrl by remember(initialUrl) { mutableStateOf(initialUrl) }
-    var canGoBack by remember { mutableStateOf(false) }
+    var canGoBack by remember(initialUrl) { mutableStateOf(false) }
     var pendingFileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
 
+    LaunchedEffect(initialUrl) {
+        withFrameNanos { webMounted = true }
+    }
+
     fun retryPage() {
-        loadFailed = false
         BuptWebSessionBridge.syncCookies(ssoCookies)
-        val view = webViewRef
-        if (view == null) renderer++ else view.reload()
+        if (loadFailed) {
+            if (loading) return
+            loading = true
+            progress = 0
+            pageReady = false
+            activeRenderer = renderer + 1
+            renderer = activeRenderer
+        } else {
+            val view = webViewRef
+            if (view == null) {
+                loading = true
+                progress = 0
+                pageReady = false
+                activeRenderer = renderer + 1
+                renderer = activeRenderer
+            } else {
+                loading = true
+                progress = 0
+                view.reload()
+            }
+        }
     }
 
     val fileChooserLauncher = rememberLauncherForActivityResult(
@@ -134,12 +162,13 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
     Column(
         Modifier.fillMaxSize()
             .background(bg)
-            .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         // Slim top status & quick action bar (leaves room for CampusFixedHeader back disc on left)
         Row(
             Modifier.fillMaxWidth()
+                .background(bg)
+                .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
                 .height(68.dp)
                 .padding(start = 74.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -187,25 +216,21 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
             }
         }
 
-        if (loading && progress < 100) {
-            LinearProgressIndicator(
-                progress = { (progress / 100f).coerceIn(0.05f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(2.dp),
-                color = accent,
-                trackColor = CampusPalette.divider(dark)
-            )
-        } else {
-            Box(Modifier.fillMaxWidth().height(.5.dp).background(CampusPalette.divider(dark)))
-        }
+        Box(Modifier.fillMaxWidth().height(.5.dp).background(CampusPalette.divider(dark)))
 
-        Box(Modifier.fillMaxWidth().weight(1f)) {
+        Box(Modifier.fillMaxWidth().weight(1f).background(bg)) {
+        if (webMounted) {
         key(initialUrl, renderer) {
+        val myRenderer = renderer
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().background(bg),
             factory = { ctx ->
                 BuptWebSessionBridge.syncCookies(ssoCookies)
+                var hadError = false
 
                 WebView(ctx).apply {
+                    visibility = android.view.View.INVISIBLE
+                    setBackgroundColor(bg.toArgb())
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.useWideViewPort = true
@@ -224,10 +249,21 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                             onDownload(url, userAgent.orEmpty(), contentDisposition.orEmpty(), mimetype.orEmpty(), contentLength, cookieHeader, referer)
                         }
                     }
+                    fun fail(view: WebView?) {
+                        hadError = true
+                        loading = false
+                        loadFailed = true
+                        pageReady = false
+                        view?.stopLoading()
+                        view?.loadUrl("about:blank")
+                    }
+                    fun isStale(view: WebView?): Boolean =
+                        myRenderer != activeRenderer || view !== webViewRef
                     webChromeClient = object : WebChromeClient() {
                         override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                            if (isStale(view) || hadError) return
                             progress = newProgress
-                            loading = newProgress < 100
+                            if (newProgress < 100 && !loadFailed) loading = true
                         }
 
                         override fun onShowFileChooser(
@@ -274,30 +310,40 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                         }
 
                         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                            if (isStale(view) || url == "about:blank") return
+                            hadError = false
                             loading = true
-                            loadFailed = false
                             if (!url.isNullOrBlank()) currentUrl = url
                             canGoBack = view?.canGoBack() == true
+                        }
 
+                        override fun onPageCommitVisible(view: WebView?, url: String?) {
+                            if (isStale(view) || hadError || url.isNullOrBlank() || url == "about:blank") return
+                            pageReady = true
+                            loadFailed = false
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
+                            if (isStale(view) || url == "about:blank") return
                             if (onRenewPortal != null && !renewRequested && isPortalLogin(url) && view?.url == url) {
                                 view?.evaluateJavascript("!!document.querySelector('input[type=password],iframe#loginIframe')") { visible ->
-                                    if (visible == "true" && view.url == url && view === webViewRef) renewRequested = true
+                                    if (visible == "true" && view.url == url && !isStale(view)) renewRequested = true
                                 }
                             }
-                            loading = false
-                            if (!url.isNullOrBlank()) currentUrl = url
-                            canGoBack = view?.canGoBack() == true
+                            if (!hadError && !url.isNullOrBlank()) {
+                                pageReady = true
+                                loadFailed = false
+                                loading = false
+                                currentUrl = url
+                                canGoBack = view?.canGoBack() == true
 
-                            fitDesktopViewportIfNeeded(view, url)
-                            view?.postDelayed({
-                                if (view.isAttachedToWindow) {
-                                    fitDesktopViewportIfNeeded(view, view.url ?: url)
-                                }
-                            }, 650L)
-
+                                fitDesktopViewportIfNeeded(view, url)
+                                view?.postDelayed({
+                                    if (view.isAttachedToWindow && !isStale(view)) {
+                                        fitDesktopViewportIfNeeded(view, view.url ?: url)
+                                    }
+                                }, 650L)
+                            }
                         }
 
                         override fun onReceivedError(
@@ -305,19 +351,13 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                             request: WebResourceRequest?,
                             error: WebResourceError?
                         ) {
-                            if (request?.isForMainFrame == true) {
-                                loading = false
-                                loadFailed = true
-                            }
+                            if (!isStale(view) && request?.isForMainFrame == true) fail(view)
                         }
 
                         override fun onReceivedHttpError(
                             view: WebView, request: WebResourceRequest, response: WebResourceResponse
                         ) {
-                            if (request.isForMainFrame) {
-                                loading = false
-                                loadFailed = true
-                            }
+                            if (!isStale(view) && request.isForMainFrame && response.statusCode >= 400) fail(view)
                         }
 
                         override fun onReceivedSslError(
@@ -326,23 +366,24 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                             error: SslError?
                         ) {
                             handler?.cancel()
-                            if (error?.url == currentUrl) {
-                                loading = false
-                                loadFailed = true
-                            }
+                            if (!isStale(view)) fail(view)
                         }
 
                         override fun onRenderProcessGone(
                             view: WebView?,
                             detail: RenderProcessGoneDetail?
                         ): Boolean {
-                            loading = false
-                            webViewRef = null
-                            loadFailed = true
+                            if (view === webViewRef) webViewRef = null
+                            if (myRenderer == activeRenderer) {
+                                loading = false
+                                loadFailed = true
+                                pageReady = false
+                            }
                             return true
                         }
 
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                            if (isStale(view)) return true
                             val target = request?.url?.toString().orEmpty()
                             if (target.isBlank()) return false
                             if (!allowUcloudInApp && BuptWebSessionBridge.isUcloudUrl(target)) {
@@ -357,6 +398,9 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
                     loadUrl(initialUrl)
                 }
             },
+            update = { view ->
+                view.visibility = if (pageReady && !loadFailed) android.view.View.VISIBLE else android.view.View.INVISIBLE
+            },
             onRelease = { view ->
                 if (webViewRef === view) {
                     webViewRef = null
@@ -367,7 +411,16 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
             }
         )
         }
+        }
         if (loadFailed) WebFailurePage(onRetry = ::retryPage)
+        if (loading) {
+            LinearProgressIndicator(
+                progress = { (progress / 100f).coerceIn(0.05f, 1f) },
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(2.dp),
+                color = accent,
+                trackColor = Color.Transparent
+            )
+        }
         }
     }
 }

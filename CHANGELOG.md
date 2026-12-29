@@ -1,3 +1,15 @@
+# 1.3.97 / 191（法律网页转场与静态错页优化、底部抽屉留白修复与考勤记录更名）
+
+- **法律页面与校内网页浏览优化**：
+  - 三个法律页面（使用条款、隐私政策、开源许可）接入应用通用 `CampusMotionController` 页面转场；顶栏不再闪烁弹出，移除顶栏标题并保持左上角返回按钮固定在原地。
+  - `LegalBrowser` 与 `BuptWebViewerPage` 加载失败时统一展示应用内置静态离线页面 `load_failed.html`（不再露出系统默认错误页），支持轻触页面直接刷新重试。
+- **底部抽屉 Edge-to-Edge 留白修复**：
+  - 新增共享组件 `CampusModalBottomSheet`（`design/CampusModalBottomSheet.kt`），统一配置弹窗窗口延伸至系统导航栏与异形屏区域并关闭导航栏对比度遮罩，替换首页待交作业/近期考试、课表详情、成绩详情、AI 快捷操作、日常频道及宿舍电费等抽屉，消除底部未显示留白。
+- **文案与入口调整**：
+  - 将「本地信息」统一更名为「考勤记录」（涉及「我的」页面、学校设置页、导航路由测试 `PersonalManagementNavigationTest`）。
+- **验证与构建**：
+  - 本地 `:app:testDebugUnitTest` 与 `:app:compileDebugKotlin` 通过（Lint / Release 将由 Ubuntu CI 完整校验）。真机验证 — 未验证。
+
 # 1.3.96 / 190（清爽主背景、四步首次引导、6格验证码、电费明细直显与匿名统计）
 
 - **视觉与交互优化**：

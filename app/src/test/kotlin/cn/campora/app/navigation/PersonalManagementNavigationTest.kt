@@ -7,7 +7,7 @@ class PersonalManagementNavigationTest {
     @Test fun localRecordsOpenDirectlyForEitherSchool() {
         for (id in listOf("bupt", "tust")) {
             val section = PersonalManagementNavigation.section("my/local", id)!!
-            assertEquals(listOf("本地信息"), PersonalManagementNavigation.initialStack(section))
+            assertEquals(listOf("考勤记录"), PersonalManagementNavigation.initialStack(section))
             assertTrue(PersonalManagementNavigation.isSchoolPage(section))
         }
         assertEquals("选择学校", PersonalManagementNavigation.section("my/local", "none"))
