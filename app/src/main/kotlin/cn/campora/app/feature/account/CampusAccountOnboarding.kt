@@ -1,5 +1,7 @@
 package cn.campora.app.feature.account
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
@@ -26,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cn.campora.app.data.*
 import cn.campora.app.design.*
@@ -60,11 +64,13 @@ internal fun CampusAccountOnboardingScreen(
     onStepChange: ((AuthFlowStep) -> Unit)? = null,
     onWelcomeFormProgress: ((Float) -> Unit)? = null,
     onHoldForSuccess: ((Boolean) -> Unit)? = null,
+    onSetUsageStats: ((Boolean) -> Unit)? = null,
     onSkip: () -> Unit,
     onAuthenticated: () -> Unit
 ) {
     val state by repo.state.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
+    val context = LocalContext.current
     val dark = LocalCampusDark.current
     val bg = CampusPalette.background(dark)
     val panel = CampusPalette.panel(dark)
@@ -91,6 +97,7 @@ internal fun CampusAccountOnboardingScreen(
     var confirmPasswordVisible by remember(step) { mutableStateOf(false) }
     var localError by remember { mutableStateOf("") }
     var resendSeconds by rememberSaveable { mutableIntStateOf(0) }
+    var lastAutoSubmittedCode by remember { mutableStateOf("") }
     // Guards async callbacks so returning/cancelling cannot re-open a step the user already left.
     var authAttemptGen by remember { mutableIntStateOf(0) }
 
@@ -315,9 +322,13 @@ internal fun CampusAccountOnboardingScreen(
         keyboard?.hide()
         when (step) {
             AuthFlowStep.WELCOME -> activity?.finish()
-            AuthFlowStep.EMAIL -> if (startAtWelcome) step = AuthFlowStep.WELCOME else onSkip()
+            AuthFlowStep.LEGAL -> step = AuthFlowStep.WELCOME
+            AuthFlowStep.STATS -> step = AuthFlowStep.LEGAL
+            AuthFlowStep.ACCOUNT_CHOICE -> step = AuthFlowStep.STATS
+            AuthFlowStep.EMAIL -> if (startAtWelcome) step = AuthFlowStep.ACCOUNT_CHOICE else onSkip()
             AuthFlowStep.VERIFY_CODE -> {
                 code = ""
+                lastAutoSubmittedCode = ""
                 step = verifyReturnStep
             }
             AuthFlowStep.ENTER_PASSWORD -> {
@@ -339,26 +350,41 @@ internal fun CampusAccountOnboardingScreen(
             bg = bg,
             onWelcomeFormProgress = onWelcomeFormProgress
         ) { currentStep ->
-            if (currentStep == AuthFlowStep.WELCOME) {
-                WelcomeAnimatedScreen(
-                    dark = dark,
-                    panel = panel,
+            if (currentStep.isGuideStep) {
+                OnboardingGuideStage(
+                    step = currentStep,
                     qqBusy = qqBusy,
                     qqSucceeded = qqSucceeded,
                     qqFailed = qqFailed,
                     emailBusy = emailBusy,
-                    active = (step == AuthFlowStep.WELCOME && active),
+                    active = (step.isGuideStep && active),
                     typewriterState = welcomeTypewriterState,
+                    onStart = {
+                        authAttemptGen++
+                        localError = ""
+                        step = AuthFlowStep.LEGAL
+                    },
+                    onBack = ::handleBack,
+                    onAgreeLegal = {
+                        localError = ""
+                        step = AuthFlowStep.STATS
+                    },
+                    onDisagreeExit = { activity?.finish() },
+                    onChooseStats = { enabled ->
+                        onSetUsageStats?.invoke(enabled)
+                        step = AuthFlowStep.ACCOUNT_CHOICE
+                    },
                     onQqClick = ::triggerQqClick,
                     onEmailClick = {
                         authAttemptGen++
                         localError = ""
                         step = AuthFlowStep.EMAIL
                     },
-                    onSkip = {
+                    onEnterDirectly = {
                         authAttemptGen++
                         onSkip()
-                    }
+                    },
+                    onOpenUrl = open
                 )
             } else {
                 val statusMessage = localError.ifBlank { state.message }
@@ -368,7 +394,7 @@ internal fun CampusAccountOnboardingScreen(
                         !state.message.contains("成功") &&
                         !state.message.contains("已发送")
                     )
-                val headerHeight = 78.dp
+                val headerHeight = 68.dp
                 val density = LocalDensity.current
                 var footerHeight by remember { mutableIntStateOf(0) }
                 val safeTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
@@ -377,71 +403,95 @@ internal fun CampusAccountOnboardingScreen(
 
                 Box(Modifier.fillMaxSize().background(bg)) {
                     Column(
-                        Modifier.fillMaxSize()
+                        Modifier
+                            .fillMaxSize()
                             .spatialBlur(1f, top = true, bottomEnabled = false, topHeight = topSpace)
-                            .padding(
-                                start = 24.dp,
-                                end = 24.dp,
-                                top = topSpace + 16.dp,
-                                bottom = safeBottom + 16.dp
-                            ),
-                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            Modifier.weight(1f).fillMaxWidth()
-                                // The footer and navigation gap already occupy this part of the IME.
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
                                 .consumeWindowInsets(PaddingValues(bottom = safeBottom + 16.dp + with(density) { footerHeight.toDp() }))
-                                .imePadding(),
-                            contentAlignment = Alignment.Center
+                                .imePadding()
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    start = 24.dp,
+                                    end = 24.dp,
+                                    top = topSpace + 12.dp,
+                                    bottom = 20.dp
+                                ),
+                            horizontalAlignment = Alignment.Start,
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
+                            val headingText = when (currentStep) {
+                                AuthFlowStep.EMAIL -> "登录或注册"
+                                AuthFlowStep.VERIFY_CODE -> "查看你的收件箱"
+                                AuthFlowStep.SET_PASSWORD -> "设置密码"
+                                AuthFlowStep.ENTER_PASSWORD -> "输入密码"
+                                else -> ""
+                            }
+                            val subText = when (currentStep) {
+                                AuthFlowStep.EMAIL -> "输入电子邮件地址即可登录或生成专属 Campora ID，支持与 QQ 随时绑定。"
+                                AuthFlowStep.VERIFY_CODE -> "输入我们刚刚发送给你的 6 位验证码。"
+                                AuthFlowStep.SET_PASSWORD -> "设置安全密码以保护你的 Campora ID。"
+                                AuthFlowStep.ENTER_PASSWORD -> "请输入该邮箱对应的登录密码。"
+                                else -> ""
+                            }
+
+                            // Top-anchored left-aligned header block
                             Column(
-                                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(24.dp)
+                                Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.Start,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Image(
                                     painter = painterResource(cn.campora.app.R.drawable.brand_artwork_light),
                                     contentDescription = "Campora 图标",
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(50.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .border(0.5.dp, outline, RoundedCornerShape(14.dp))
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .border(0.5.dp, outline, RoundedCornerShape(12.dp))
                                 )
-
-                                val headingText = when (currentStep) {
-                                    AuthFlowStep.EMAIL -> "登录或注册"
-                                    AuthFlowStep.VERIFY_CODE -> "查看你的收件箱"
-                                    AuthFlowStep.SET_PASSWORD -> "设置密码"
-                                    AuthFlowStep.ENTER_PASSWORD -> "输入密码"
-                                    AuthFlowStep.WELCOME -> ""
-                                }
-                                val subText = when (currentStep) {
-                                    AuthFlowStep.EMAIL -> "输入电子邮件地址即可登录或生成专属 Campora ID，支持与 QQ 随时绑定。"
-                                    AuthFlowStep.VERIFY_CODE -> "输入我们刚刚向 $email 发送的验证码。"
-                                    AuthFlowStep.SET_PASSWORD -> "为 $email 设置安全密码，保护你的 Campora ID。"
-                                    AuthFlowStep.ENTER_PASSWORD -> "请输入 $email 对应的登录密码。"
-                                    AuthFlowStep.WELCOME -> ""
-                                }
-                                Column(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    headingText,
+                                    style = CampusTypography.pageTitle.copy(
+                                        fontSize = 26.sp,
+                                        lineHeight = 32.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = ink,
+                                    textAlign = TextAlign.Start
+                                )
+                                Text(
+                                    subText,
+                                    style = CampusTypography.secondaryBody.copy(lineHeight = 20.sp),
+                                    color = muted,
+                                    textAlign = TextAlign.Start
+                                )
+                                if (currentStep != AuthFlowStep.EMAIL && email.isNotBlank()) {
                                     Text(
-                                        headingText,
-                                        style = CampusTypography.pageTitle.copy(fontWeight = FontWeight.Bold),
+                                        email,
+                                        style = CampusTypography.caption.copy(
+                                            fontWeight = FontWeight.Medium,
+                                            fontFeatureSettings = "tnum"
+                                        ),
                                         color = ink,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        subText,
-                                        style = CampusTypography.secondaryBody,
-                                        color = muted,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(horizontal = 6.dp)
+                                        modifier = Modifier
+                                            .padding(top = 2.dp)
+                                            .clip(CampusShapes.pill)
+                                            .background(CampusPalette.control(dark))
+                                            .padding(horizontal = 12.dp, vertical = 5.dp)
                                     )
                                 }
+                            }
 
+                            // Group 1: Form inputs & primary action
+                            Column(
+                                Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
                                 when (currentStep) {
                                     AuthFlowStep.EMAIL -> {
                                         AuthCapsuleField(
@@ -460,6 +510,7 @@ internal fun CampusAccountOnboardingScreen(
                                             imeAction = ImeAction.Done,
                                             onAction = ::submitEmailContinue
                                         )
+                                        Spacer(Modifier.height(2.dp))
                                         AuthPillButton(
                                             text = "继续",
                                             filled = true,
@@ -480,51 +531,53 @@ internal fun CampusAccountOnboardingScreen(
                                                 }
                                             )
                                         }
-                                        AuthOrDivider(outline, muted)
-                                        AuthQqBarButton(enabled = !emailBusy, busy = qqBusy, succeeded = qqSucceeded, failed = qqFailed, onClick = ::triggerQqClick)
                                     }
 
                                     AuthFlowStep.VERIFY_CODE -> {
-                                        AuthCapsuleField(
+                                        LaunchedEffect(code, busy, currentStep) {
+                                            if (currentStep == AuthFlowStep.VERIFY_CODE && code.length == 6 && !busy && code != lastAutoSubmittedCode) {
+                                                lastAutoSubmittedCode = code
+                                                submitCodeContinue()
+                                            }
+                                        }
+                                        AuthOtpCodeField(
                                             value = code,
-                                            onChange = { raw ->
-                                                code = raw.filter { it.isDigit() }.take(8)
+                                            onChange = { next ->
+                                                code = next
                                                 localError = ""
+                                                if (next.length < 6) lastAutoSubmittedCode = ""
                                             },
-                                            label = "验证码",
-                                            placeholder = "请输入 6 位验证码",
                                             enabled = !emailBusy,
                                             readOnly = qqBusy,
                                             isError = statusMessage.isNotBlank() && statusIsError,
-                                            dark = dark,
-                                            outline = outline,
                                             ink = ink,
                                             muted = muted,
-                                            keyboardType = KeyboardType.Number,
-                                            imeAction = ImeAction.Done,
-                                            trailingIcon = {
-                                                TextButton(
-                                                    enabled = !emailBusy && resendSeconds == 0,
-                                                    onClick = {
-                                                        if (busy) return@TextButton
-                                                        val gen = ++authAttemptGen
-                                                        repo.startEmailAuth(email, preferCode = verifyForLogin) { res ->
-                                                            if (active && gen == authAttemptGen && step == AuthFlowStep.VERIFY_CODE) {
-                                                                resendSeconds = res.cooldownSeconds
-                                                            }
-                                                        }
-                                                    },
-                                                    contentPadding = PaddingValues(horizontal = 14.dp)
-                                                ) {
-                                                    Text(
-                                                        if (resendSeconds > 0) "${resendSeconds}s" else "重新发送",
-                                                        style = CampusTypography.caption.copy(fontWeight = FontWeight.Medium),
-                                                        color = if (resendSeconds > 0) muted else ink
-                                                    )
+                                            outline = outline,
+                                            resendSeconds = resendSeconds,
+                                            onResend = {
+                                                if (busy || resendSeconds > 0) return@AuthOtpCodeField
+                                                val gen = ++authAttemptGen
+                                                repo.startEmailAuth(email, preferCode = verifyForLogin) { res ->
+                                                    if (active && gen == authAttemptGen && step == AuthFlowStep.VERIFY_CODE) {
+                                                        resendSeconds = res.cooldownSeconds
+                                                    }
                                                 }
                                             },
-                                            onAction = ::submitCodeContinue
+                                            onPasteClick = {
+                                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                                val raw = cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                                                val digits = extractOtpDigits(raw, 6)
+                                                if (digits.isNotEmpty()) {
+                                                    code = digits
+                                                    localError = ""
+                                                    if (digits.length < 6) lastAutoSubmittedCode = ""
+                                                } else {
+                                                    localError = "剪贴板中没有找到数字验证码"
+                                                }
+                                            },
+                                            onDone = ::submitCodeContinue
                                         )
+                                        Spacer(Modifier.height(4.dp))
                                         AuthPillButton(
                                             text = "继续",
                                             filled = true,
@@ -545,8 +598,6 @@ internal fun CampusAccountOnboardingScreen(
                                                 }
                                             )
                                         }
-                                        AuthOrDivider(outline, muted)
-                                        AuthQqBarButton(enabled = !emailBusy, busy = qqBusy, succeeded = qqSucceeded, failed = qqFailed, onClick = ::triggerQqClick)
                                     }
 
                                     AuthFlowStep.SET_PASSWORD -> {
@@ -606,14 +657,15 @@ internal fun CampusAccountOnboardingScreen(
                                         Column(
                                             Modifier.fillMaxWidth()
                                                 .settingsCapsule(panel)
-                                                .padding(horizontal = 18.dp, vertical = 14.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            PasswordRuleLine("8 至 64 位字符", policy.validLength, accent, muted)
-                                            PasswordRuleLine("包含字母、数字、符号中的至少 2 种", policy.hasTwoCategories, accent, muted)
-                                            PasswordRuleLine("不能为常见弱密码或与邮箱相同", policy.notWeakOrEmail && password.isNotEmpty(), accent, muted)
-                                            PasswordRuleLine("两次输入密码一致", matches, accent, muted)
+                                            PasswordRuleLine("8 至 64 位字符", policy.validLength, CampusPalette.lightAccent, muted)
+                                            PasswordRuleLine("包含字母、数字、符号中的至少 2 种", policy.hasTwoCategories, CampusPalette.lightAccent, muted)
+                                            PasswordRuleLine("不能为常见弱密码或与邮箱相同", policy.notWeakOrEmail && password.isNotEmpty(), CampusPalette.lightAccent, muted)
+                                            PasswordRuleLine("两次输入密码一致", matches, CampusPalette.lightAccent, muted)
                                         }
+                                        Spacer(Modifier.height(2.dp))
                                         AuthPillButton(
                                             text = "注册账户",
                                             filled = true,
@@ -623,15 +675,6 @@ internal fun CampusAccountOnboardingScreen(
                                             succeeded = emailSucceeded,
                                             failed = emailFailed,
                                             onClick = ::submitSetPassword
-                                        )
-                                        AuthOrDivider(outline, muted)
-                                        AuthPillButton(
-                                            text = "稍后设置密码",
-                                            filled = false,
-                                            enabled = !emailBusy,
-                                            interactive = !busy,
-                                            ghostOutlined = true,
-                                            onClick = { confirmSkipPassword = true }
                                         )
                                     }
 
@@ -661,6 +704,7 @@ internal fun CampusAccountOnboardingScreen(
                                             },
                                             onAction = ::submitLoginPassword
                                         )
+                                        Spacer(Modifier.height(2.dp))
                                         AuthPillButton(
                                             text = "登录",
                                             filled = true,
@@ -670,7 +714,30 @@ internal fun CampusAccountOnboardingScreen(
                                             failed = emailFailed,
                                             onClick = ::submitLoginPassword
                                         )
-                                        AuthOrDivider(outline, muted)
+                                    }
+
+                                    AuthFlowStep.WELCOME, AuthFlowStep.LEGAL, AuthFlowStep.STATS, AuthFlowStep.ACCOUNT_CHOICE -> Unit
+                                }
+                            }
+
+                            // Group 2: Alternative sign-in & secondary actions
+                            Column(
+                                Modifier.fillMaxWidth().padding(top = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                AuthOrDivider(outline, muted)
+                                when (currentStep) {
+                                    AuthFlowStep.SET_PASSWORD -> {
+                                        AuthPillButton(
+                                            text = "稍后设置密码",
+                                            filled = false,
+                                            enabled = !emailBusy,
+                                            interactive = !busy,
+                                            ghostOutlined = true,
+                                            onClick = { confirmSkipPassword = true }
+                                        )
+                                    }
+                                    AuthFlowStep.ENTER_PASSWORD -> {
                                         AuthQqBarButton(enabled = !emailBusy, busy = qqBusy, succeeded = qqSucceeded, failed = qqFailed, onClick = ::triggerQqClick)
                                         AuthPillButton(
                                             text = "改用邮箱验证码登录",
@@ -692,16 +759,23 @@ internal fun CampusAccountOnboardingScreen(
                                             }
                                         )
                                     }
-
-                                    AuthFlowStep.WELCOME -> Unit
+                                    else -> {
+                                        AuthQqBarButton(enabled = !emailBusy, busy = qqBusy, succeeded = qqSucceeded, failed = qqFailed, onClick = ::triggerQqClick)
+                                    }
                                 }
                             }
                         }
-                        Box(Modifier.fillMaxWidth().onSizeChanged { footerHeight = it.height }) {
+
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp)
+                                .padding(bottom = safeBottom + 16.dp)
+                                .onSizeChanged { footerHeight = it.height }
+                        ) {
                             AuthLegalFooter(muted, open)
                         }
                     }
-                    CampusPageHeaderBackdrop(headerHeight) {}
                 }
             }
         }
@@ -715,7 +789,7 @@ internal fun CampusAccountOnboardingScreen(
                 !state.message.contains("已发送")
             )
         LaunchedEffect(active, step, toastMessage, toastIsError) {
-            if (active && step != AuthFlowStep.WELCOME && toastMessage.isNotBlank()) {
+            if (active && !step.isGuideStep && toastMessage.isNotBlank()) {
                 hoistedToast?.show(toastMessage, isError = toastIsError, onClosed = { localError = "" })
             }
         }
@@ -728,7 +802,7 @@ internal fun CampusAccountOnboardingScreen(
 
         if (showTopBackButton) {
             AnimatedVisibility(
-                visible = step != AuthFlowStep.WELCOME,
+                visible = !step.isGuideStep,
                 enter = fadeIn(tween(PageMotion.scannerDurationMs, easing = FastOutSlowInEasing)),
                 exit = fadeOut(tween(PageMotion.scannerDurationMs, easing = FastOutSlowInEasing))
             ) {

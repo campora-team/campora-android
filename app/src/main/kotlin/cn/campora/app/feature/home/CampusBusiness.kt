@@ -105,7 +105,7 @@ internal object CampusNavigationPolicy {
     }
     fun showsMainChrome(activeTab:String,route:String)=activeTab==route && route in tabRoots
     fun shouldPush(current:String,target:String,provider:SchoolProvider? = null)=current!=target && BusinessNavigation.isInternal(target,provider)
-    fun backTab(current:String)=if(current=="home") null else "home"
+    fun backTab(current:String): String? = null
     fun requiresReset(previous:Pair<String,String?>,next:Pair<String,String?>):Boolean =
         previous.first!=next.first ||
             (previous.second!=null && previous.second!=next.second)

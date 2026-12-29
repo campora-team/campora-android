@@ -34,16 +34,16 @@ import cn.campora.app.design.*
     val muted = CampusPalette.muted(dark)
     val accent = CampusPalette.accent(dark)
     val onAccent = CampusPalette.onAccent(dark)
-    val nextBg = if (dark) Color(0xFF22362B) else Color(0xFFE7F6EE)
+    val nextBg = CampusPalette.lightAccentContainer
     val nextInk = CampusPalette.success(dark)
-    val shape = RoundedCornerShape(24.dp)
+    val shape = CampusShapes.heroCard
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     BoxWithConstraints(
         Modifier.fillMaxWidth()
-            .then(if (!dark) Modifier.campusShadow(CampusElevation.Content, 24.dp, strength = .7f) else Modifier)
+            .then(if (!dark) Modifier.campusShadow(CampusElevation.Content, CampusShapes.heroCardRadius, strength = .7f) else Modifier)
             .clip(shape)
             .background(cardFill)
-            .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, shape) else Modifier)
+            .then(if (cardStroke.alpha > 0f) Modifier.border(0.6.dp, cardStroke, shape) else Modifier)
     ) {
         val timeWidth = 58.dp * fontScale
         val dayWidth = maxOf((maxWidth - timeWidth - .5.dp) / 7, 36.dp * fontScale)

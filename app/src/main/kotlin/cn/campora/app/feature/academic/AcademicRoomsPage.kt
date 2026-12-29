@@ -247,14 +247,14 @@ import cn.campora.app.motion.CampusMorphPair
 
         if (snapshot != null) {
             item(key = "rooms-summary") {
-                val summaryShape = RoundedCornerShape(24.dp)
+                val summaryShape = CampusShapes.contentCard
                 val dateText = snapshotDateText
                 val isToday = isLiveToday
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(summaryShape)
                         .background(cardFill)
-                        .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, summaryShape) else Modifier)
+                        .then(if (cardStroke.alpha > 0f) Modifier.border(0.6.dp, cardStroke, summaryShape) else Modifier)
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -295,12 +295,12 @@ import cn.campora.app.motion.CampusMorphPair
 
         if (sections.isEmpty()) {
             item(key = "rooms-empty") {
-                val containerShape = RoundedCornerShape(24.dp)
+                val containerShape = CampusShapes.heroCard
                 Column(
                     Modifier.fillMaxWidth()
                         .clip(containerShape)
                         .background(cardFill)
-                        .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, containerShape) else Modifier)
+                        .then(if (cardStroke.alpha > 0f) Modifier.border(0.6.dp, cardStroke, containerShape) else Modifier)
                         .padding(horizontal = 20.dp, vertical = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)

@@ -694,7 +694,7 @@ private fun GradeCourseRow(
                         color = CampusPalette.lightMuted,
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFFF2F1EC))
+                            .background(Color(0xFFEEEEF3))
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     )
                 }
@@ -735,13 +735,26 @@ private fun GradeDetailBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = CampusPalette.lightBackground,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        contentColor = CampusPalette.lightInk,
+        tonalElevation = 0.dp,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        dragHandle = {
+            Box(
+                Modifier
+                    .padding(top = 10.dp, bottom = 2.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x241C1C1E))
+            )
+        },
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+                .padding(top = 6.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(

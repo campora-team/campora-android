@@ -109,6 +109,9 @@ class CampusBusinessTest {
         assertTrue(CampusNavigationPolicy.shouldPush("exams","grades"))
         assertFalse(CampusNavigationPolicy.shouldPush("grades","grades"))
         assertFalse(CampusNavigationPolicy.shouldPush("home","tasks"))
-        assertEquals("home",CampusNavigationPolicy.backTab("my"))
+        assertNull(CampusNavigationPolicy.backTab("home"))
+        assertNull(CampusNavigationPolicy.backTab("schedule"))
+        assertNull(CampusNavigationPolicy.backTab("services"))
+        assertNull(CampusNavigationPolicy.backTab("my"))
     }
 }

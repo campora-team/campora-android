@@ -251,12 +251,12 @@ internal object AcademicExamsLogic {
 
         // Main unified 24dp flagship card matching AcademicTimetable
         item(key = "exam-card") {
-            val containerShape = RoundedCornerShape(24.dp)
+            val containerShape = CampusShapes.heroCard
             Column(
                 Modifier.fillMaxWidth()
                     .clip(containerShape)
                     .background(cardFill)
-                    .then(if (cardStroke.alpha > 0f) Modifier.border(.5.dp, cardStroke, containerShape) else Modifier)
+                    .then(if (cardStroke.alpha > 0f) Modifier.border(0.6.dp, cardStroke, containerShape) else Modifier)
             ) {
                 if (visibleItems.isEmpty()) {
                     Column(
@@ -365,6 +365,12 @@ internal object AcademicExamsLogic {
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(icon, null, tint = muted, modifier = Modifier.size(14.dp))
-        Text(text, fontSize = 13.sp, lineHeight = 18.sp, color = muted)
+        Text(
+            text,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            color = muted,
+            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
+        )
     }
 }

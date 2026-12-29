@@ -121,8 +121,8 @@ internal data class TimetableDayDueBadge(
     val todayColumn = (1..7).firstOrNull { d -> termStart?.let { AcademicLogic.courseDate(it, week, d) } == now.toLocalDate() }
     val pointerRow = TimetableLayout.pointerRow(now.hour * 60 + now.minute, slots)
     val scroll = key(week) { rememberScrollState(initial = if ((todayColumn ?: 0) > 5) Int.MAX_VALUE else 0) }
-    val containerShape = RoundedCornerShape(24.dp)
-    val bottomBarHeight = if (daily) 42.dp else 34.dp
+    val containerShape = CampusShapes.heroCard
+    val bottomBarHeight = if (daily) 36.dp else 28.dp
 
     Column(Modifier.fillMaxWidth()) {
         BoxWithConstraints(
@@ -155,7 +155,7 @@ internal data class TimetableDayDueBadge(
                     }
                     Box(Modifier.fillMaxWidth().height(.5.dp).background(guideLine))
                     Box(Modifier.fillMaxWidth().height(bottomBarHeight), contentAlignment = Alignment.Center) {
-                        Text("作业", fontSize = 9.5.sp, fontWeight = FontWeight.Medium, color = muted, maxLines = 1)
+                        Text("作业", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = muted, maxLines = 1)
                     }
                 }
                 // Subtle vertical rail separator
@@ -358,15 +358,15 @@ internal data class TimetableDayDueBadge(
                                                 else Modifier
                                             )
                                             .padding(
-                                                horizontal = if (daily) 14.dp else 6.dp,
-                                                vertical = if (daily) 5.dp else 4.dp
+                                                horizontal = if (daily) 14.dp else 7.dp,
+                                                vertical = if (daily) 4.dp else 3.dp
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = "${badge.totalCount}项截止",
-                                            fontSize = if (daily) 12.sp else 9.5.sp,
-                                            lineHeight = if (daily) 15.sp else 12.sp,
+                                            fontSize = if (daily) 12.5.sp else 10.5.sp,
+                                            lineHeight = if (daily) 15.sp else 13.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = badgeTextInk,
                                             maxLines = 1,

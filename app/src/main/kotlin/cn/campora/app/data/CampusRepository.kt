@@ -119,6 +119,13 @@ class CampusRepository(private val context: Context) {
         context.settings.edit { it[stringPreferencesKey("ai_button_side")] = clean }
     }
 
+    val usageStatsEnabled = safeSettings.map {
+        it[booleanPreferencesKey("usage_stats_enabled")] ?: false
+    }
+    suspend fun setUsageStatsEnabled(enabled: Boolean) {
+        context.settings.edit { it[booleanPreferencesKey("usage_stats_enabled")] = enabled }
+    }
+
     val defaultHomeShortcuts = listOf("grades", "rooms", "map", "bus")
     val homeShortcuts = safeSettings.map { settings ->
         val schoolId = settings[stringPreferencesKey("school")].orEmpty().ifBlank { "none" }

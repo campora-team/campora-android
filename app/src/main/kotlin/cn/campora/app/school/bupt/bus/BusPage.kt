@@ -50,7 +50,7 @@ import cn.campora.app.design.*
     val muted = CampusPalette.muted(dark)
     val divider = CampusPalette.divider(dark)
     val nextInk = CampusPalette.success(dark)
-    val nextBg = nextInk.copy(alpha = if (dark) 0.18f else 0.11f)
+    val nextBg = CampusPalette.lightAccentContainer
 
     val nowBeijing by rememberCampusMinuteClock()
     val todayDow = nowBeijing.dayOfWeek.value
@@ -104,10 +104,10 @@ import cn.campora.app.design.*
                             ) {
                                 Text(
                                     nextBus.time,
-                                    fontSize = 30.sp,
-                                    lineHeight = 34.sp,
+                                    fontSize = 32.sp,
+                                    lineHeight = 36.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = ink,
+                                    color = nextInk,
                                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
                                 )
                                 Text(
