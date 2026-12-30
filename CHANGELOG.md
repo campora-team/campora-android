@@ -1,3 +1,11 @@
+# 1.3.98 / 192（开源协议切换为 MPL-2.0）
+
+- **开源协议调整**：
+  - 将 Campora Android 客户端原创源码许可由 Apache-2.0 切换为 **Mozilla Public License 2.0（MPL-2.0）**（此前已发布版本仍适用发布时的原许可；第三方依赖的 Apache-2.0 / MIT 声明完整保留）。
+  - 同步更新 `LICENSE`（Mozilla 官方原文）、`AGENTS.md`、`README.md` 徽章与说明，以及首次进入引导页 `WelcomeAnimatedScreen.kt` 中的协议文案。
+- **验证与构建**：
+  - 本地单元测试与编译状态见 PR 说明（Lint / Release 将由 Ubuntu CI 完整校验）。真机验证 — 未验证。
+
 # 1.3.97 / 191（法律网页转场与静态错页优化、底部抽屉留白修复与考勤记录更名）
 
 - **法律页面与校内网页浏览优化**：
