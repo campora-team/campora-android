@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-299D7C.svg"></a>
+  <a href="LICENSE"><img alt="License: MPL-2.0" src="https://img.shields.io/badge/License-MPL--2.0-299D7C.svg"></a>
   <img alt="Platform: Android 12+" src="https://img.shields.io/badge/Android-12%2B%20(API%2031%2B)-0E4F43.svg">
   <img alt="Kotlin & Jetpack Compose" src="https://img.shields.io/badge/UI-Jetpack%20Compose%20%2B%20Material%203-1C1C1E.svg">
 </p>
@@ -134,5 +134,5 @@ git remote set-url origin https://github.com/campora-team/campora-android.git
 
 ## 开源许可与第三方声明
 
-- 本仓库原创客户端代码采用 **[Apache License 2.0](LICENSE)** 协议开源。
-- **特别说明**：Campora 品牌图标与视觉标识、各高校校徽/地图等校园资料、以及构建期拉取的第三方商业 SDK（如 QQ Connect SDK 3.5.20）与上游素材，均各自遵循其原有版权与许可条款，不包含在本仓库 Apache-2.0 代码授权范围内。详见 [许可审计记录](docs/LICENSE_AUDIT.md) 与 [docs/licenses/](docs/licenses/)。
+- 本仓库原创客户端代码采用 **[Mozilla Public License 2.0 (MPL-2.0)](LICENSE)** 协议开源。
+- **特别说明**：Campora 品牌图标与视觉标识、各高校校徽/地图等校园资料、以及构建期拉取的第三方商业 SDK（如 QQ Connect SDK 3.5.20）与上游素材，均各自遵循其原有版权与许可条款，不包含在本仓库 MPL-2.0 代码授权范围内。详见 [许可审计记录](docs/LICENSE_AUDIT.md) 与 [docs/licenses/](docs/licenses/)。

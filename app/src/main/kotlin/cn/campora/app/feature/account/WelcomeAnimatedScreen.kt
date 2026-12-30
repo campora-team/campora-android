@@ -575,7 +575,7 @@ private fun GuideLegalStep(
                 Box(Modifier.fillMaxWidth().padding(start = 42.dp).height(0.6.dp).background(Color(0x141C1C1E)))
                 GuideHighlightRow("2", "免费、无开屏广告", "不接入第三方广告追踪 SDK，也不推送无关推广。", jadeSoft, pine)
                 Box(Modifier.fillMaxWidth().padding(start = 42.dp).height(0.6.dp).background(Color(0x141C1C1E)))
-                GuideHighlightRow("3", "客户端代码公开可查", "Android 客户端采用 Apache-2.0 开源协议，随时可查验行为。", jadeSoft, pine)
+                GuideHighlightRow("3", "客户端代码公开可查", "Android 客户端采用 MPL-2.0 开源协议，随时可查验行为。", jadeSoft, pine)
             }
             Spacer(Modifier.height(14.dp))
             FlowRow(

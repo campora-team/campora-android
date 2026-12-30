@@ -3,7 +3,7 @@
 项目所有者即产品负责人。开发者直接修改代码、构建、测试并交付 APK，不只给教程或方案。
 
 ## 仓库边界与协作同步协议
-- 本仓库为 **Campora Android 客户端** 开源仓库（Apache-2.0）；服务端与官网由独立私有仓库维护，不得在本仓库重新提交后端源码、管理后台或运维部署脚本。
+- 本仓库为 **Campora Android 客户端** 开源仓库（MPL-2.0）；服务端与官网由独立私有仓库维护，不得在本仓库重新提交后端源码、管理后台或运维部署脚本。
 - 项目所有者拥有最终决定权。
 - 每次任务先同步 `main`，阅读 `AGENTS.md`、`docs/PROJECT_STATE.md`、`docs/HANDOFF.md`、`docs/DECISIONS.md`、`CHANGELOG.md`、相关模块文档及未合并 PR / Issues / Actions。
 - 分支命名统一使用通用语义前缀：`feat/*`、`fix/*`、`refactor/*`、`docs/*`、`chore/*`；提交信息与 PR 标题遵循 **Conventional Commits**（如 `feat(timetable): ...`、`fix(auth): ...`、`chore: ...`）。不得擅自修改 `main`、强推、回退其他开发者成果或修改版本号、包名、品牌决策。通过 PR 提交变更，经审查并通过 CI 后合并。
