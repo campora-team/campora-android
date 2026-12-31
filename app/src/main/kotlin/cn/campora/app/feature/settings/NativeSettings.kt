@@ -361,7 +361,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
     }
     val safeTop=WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     val safeBottom=WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
-    val settingsHeaderHeight=78.dp
+    val settingsHeaderHeight=72.dp
     val settingsTopSpace=maxOf(safeTop+settingsHeaderHeight,MainChromeMetrics.topBlurDp.dp)
     val settingsTopGuard=safeTop+MainChromeMetrics.topSolidExtraDp.dp
     // Opening always has one continuous progress source. On native hide both X
@@ -925,7 +925,7 @@ internal data class SettingEntry(val title:String,val icon:ImageVector?=null,val
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()
             .background(mainHeaderBrush(settingsHeaderHeight))
             .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(settingsHeaderHeight)
-            .padding(horizontal=16.dp,vertical=10.dp)) {
+            .padding(start=16.dp,end=16.dp,top=4.dp,bottom=10.dp)) {
             Text(pageSection.ifBlank{"设置"},Modifier.align(Alignment.TopCenter).padding(horizontal=56.dp).padding(top=13.dp),fontSize=18.sp,fontWeight=FontWeight.SemiBold,color=ink)
         }
         if(schoolPicker) {

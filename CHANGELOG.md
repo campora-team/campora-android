@@ -1,3 +1,12 @@
+# 1.3.99 / 193（全应用顶栏与底栏间距微调）
+
+- **界面与布局**：
+  - 将全应用顶栏统一上移 `6dp`（状态栏间距 `10dp → 4dp`），覆盖主框架 `CampusFixedHeader`、`CampusHeaderBackDisc`、`CampusPageHeaderBackdrop`、`DailyPager`、`NativeSettings`、`CampusScanner`、`LegalBrowser`、`BuptWebViewerPage` 与 `CourseWidgetConfigActivity`。
+  - 将经典（Classic）与 Liquid Glass 两套底部标签栏统一下移 `6dp`（手势导航条间距 `10dp → 4dp`）。
+  - 同步收紧 `MainChromeMetrics`（`topBlurDp` `112 → 106`、`topSolidExtraDp` `10 → 4`、`classicBottomBlurDp` `124 → 118`）、内容区底部安全留白（`LocalPageBottom` `98dp → 92dp`）与 Toast 基准停靠高度（`96dp → 90dp`），并更新 `BusinessNavigationTest` 断言。
+- **验证与构建**：
+  - 本地 `:app:compileDebugKotlin` 与 `:app:testDebugUnitTest` 通过（Lint / Release 将由 Ubuntu CI 完整校验）。真机验证 — 未验证。
+
 # 1.3.98 / 192（开源协议切换为 MPL-2.0）
 
 - **开源协议调整**：

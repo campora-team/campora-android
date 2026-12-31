@@ -750,14 +750,14 @@ import cn.campora.app.school.*
                                     } else {
                                     val root=CampusNavigationPolicy.showsMainChrome(tab,destination)
                                     val daily=root && tab=="schedule"
-                                    val headerHeight=if(daily) dailyFloatingHeaderHeight() else 78.dp
+                                    val headerHeight=if(daily) dailyFloatingHeaderHeight() else 72.dp
                                     val topSpace=maxOf(statusTop+headerHeight,MainChromeMetrics.topBlurDp.dp)
                                     Box(Modifier.fillMaxSize()) {
                                         Box(Modifier.fillMaxSize()
                                             .spatialBlur(1f,top=true,bottomEnabled=false,topHeight=topSpace)
                                             .background(MaterialTheme.colorScheme.background)) {
                                             CompositionLocalProvider(LocalPageTop provides topSpace,
-                                                LocalPageBottom provides (navBottom+if(root) 98.dp else 16.dp)) { body() }
+                                                LocalPageBottom provides (navBottom+if(root) 92.dp else 16.dp)) { body() }
                                         }
                                         Box(Modifier.fillMaxWidth().height(topGuard).blockChromeTouches())
                                         CampusPageHeaderBackdrop(headerHeight) {
@@ -1310,7 +1310,7 @@ import cn.campora.app.school.*
             Box(Modifier.fillMaxSize().blockChromeTouches().clearAndSetSemantics { })
         }
         val toastSafeBottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
-        val toastRestPadding = toastSafeBottom + if(mainChrome && !settingsOpen && !scannerOpen && !downloadsActive && !aiActive && !authOverlayActive && !showOnboarding) 96.dp else 16.dp
+        val toastRestPadding = toastSafeBottom + if(mainChrome && !settingsOpen && !scannerOpen && !downloadsActive && !aiActive && !authOverlayActive && !showOnboarding) 90.dp else 16.dp
         CampusFloatingToastBar(
             event = currentToast,
             bottomRestingPadding = if (showOnboarding || authOverlayShowing) toastSafeBottom + 56.dp else toastRestPadding,

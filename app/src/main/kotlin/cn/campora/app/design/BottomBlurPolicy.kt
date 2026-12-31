@@ -6,9 +6,9 @@ internal fun keepSettingsBottomBlur(hasSearchBar:Boolean):Boolean = hasSearchBar
 
 /** The optical transition and solid input guard intentionally have different extents. */
 internal object MainChromeMetrics {
-    const val topBlurDp=112
-    const val topSolidExtraDp=10
-    const val classicBottomBlurDp=124
+    const val topBlurDp=106
+    const val topSolidExtraDp=4
+    const val classicBottomBlurDp=118
     const val classicBottomSolidDp=62
     const val classicTabSlotDp=62
 }

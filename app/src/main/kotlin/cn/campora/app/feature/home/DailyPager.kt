@@ -139,7 +139,7 @@ internal val LocalDailyPage = staticCompositionLocalOf { false }
 /** Reserve enough space for the scaled text and underline without shifting the standard header. */
 @Composable internal fun dailyFloatingHeaderHeight(): androidx.compose.ui.unit.Dp {
     val density = LocalDensity.current
-    return maxOf(78.dp, CampusHeaderButtonSize / 2 + with(density) { 22.sp.toDp() / 2 + 4.sp.toDp() } + 27.dp)
+    return maxOf(72.dp, CampusHeaderButtonSize / 2 + with(density) { 22.sp.toDp() / 2 + 4.sp.toDp() } + 21.dp)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
