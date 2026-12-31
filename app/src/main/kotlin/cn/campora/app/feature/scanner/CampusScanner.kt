@@ -309,7 +309,7 @@ import cn.campora.app.motion.*
                 val onAccent = CampusPalette.onAccent(dark)
                 val safeTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
                 val safeBottom = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
-                val headerHeight = 78.dp
+                val headerHeight = 72.dp
                 val topSpace = maxOf(safeTop + headerHeight, MainChromeMetrics.topBlurDp.dp)
                 val uri = value.toUri()
                 val isWebUrl = uri.scheme?.lowercase() in setOf("http", "https") && !uri.host.isNullOrBlank()
@@ -598,7 +598,7 @@ import cn.campora.app.motion.*
                 Modifier.align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp)
                     .height(CampusHeaderButtonSize),
                 contentAlignment = Alignment.Center
             ) {

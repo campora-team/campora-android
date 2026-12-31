@@ -186,9 +186,9 @@ internal fun Modifier.blockChromeTouches():Modifier=pointerInput(Unit) {
 /** Only the gradient and page-specific center content travel with the destination.
  * Buttons are rendered exactly once by CampusFixedHeader above the page layers. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun CampusPageHeaderBackdrop(height:Dp=78.dp,centerContent:@Composable ()->Unit={}) {
+@Composable internal fun CampusPageHeaderBackdrop(height:Dp=72.dp,centerContent:@Composable ()->Unit={}) {
     Box(Modifier.fillMaxWidth().background(mainHeaderBrush(height))
-        .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(height).padding(horizontal=16.dp,vertical=10.dp)) {
+        .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(height).padding(start=16.dp,end=16.dp,top=4.dp,bottom=10.dp)) {
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal=56.dp)
             .heightIn(min=CampusHeaderButtonSize),contentAlignment=Alignment.TopCenter) { centerContent() }
     }

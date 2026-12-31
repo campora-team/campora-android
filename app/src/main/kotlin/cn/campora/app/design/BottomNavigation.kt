@@ -113,7 +113,7 @@ private fun Modifier.classicCeramicSurface(shape: Shape): Modifier =
                         WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
                     )
                 )
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
             contentAlignment = Alignment.BottomCenter
         ) {
             Row(

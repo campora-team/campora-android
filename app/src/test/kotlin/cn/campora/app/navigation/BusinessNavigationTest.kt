@@ -39,13 +39,13 @@ class BusinessNavigationTest {
         assertFalse(CampusNavigationPolicy.showsMainChrome("services","exams"))
     }
     @Test fun classicChromeBlocksOnlyTheSolidBand() {
-        assertEquals(112,MainChromeMetrics.topBlurDp)
-        assertEquals(124,MainChromeMetrics.classicBottomBlurDp)
+        assertEquals(106,MainChromeMetrics.topBlurDp)
+        assertEquals(118,MainChromeMetrics.classicBottomBlurDp)
         assertEquals(62,MainChromeMetrics.classicBottomSolidDp)
         assertEquals(62,MainChromeMetrics.classicTabSlotDp)
         assertTrue(MainChromeMetrics.classicTabSlotDp>48)
         assertTrue(MainChromeMetrics.classicBottomBlurDp>MainChromeMetrics.classicBottomSolidDp)
-        assertEquals(10,MainChromeMetrics.topSolidExtraDp)
+        assertEquals(4,MainChromeMetrics.topSolidExtraDp)
     }
     @Test fun dailyHeaderAlignsTextNotTheUnderline() {
         assertEquals(.25f,DailyHeaderMetrics.underlineGapFraction,.0001f)

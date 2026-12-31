@@ -166,8 +166,8 @@ internal object CampusHeaderGeometry {
     Box(
         Modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
-            .height(68.dp)
-            .padding(horizontal=16.dp,vertical=10.dp)
+            .height(62.dp)
+            .padding(start=16.dp,end=16.dp,top=4.dp,bottom=10.dp)
     ) {
         FixedHeaderDisc(
             fill=fill,
@@ -266,8 +266,8 @@ internal object CampusHeaderGeometry {
         scaleX = s
         scaleY = s
         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-    }.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(68.dp)
-        .padding(horizontal=16.dp,vertical=10.dp)) {
+    }.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(62.dp)
+        .padding(start=16.dp,end=16.dp,top=4.dp,bottom=10.dp)) {
         Box(Modifier.align(Alignment.TopStart)) {
             FixedHeaderDisc(fill,discBorder,discElevated,!drawerVisible && !menuClosing && !motion.busy,if(scene.back || authFrac>0.5f) "返回" else "打开导航",onLeft,
                 Modifier) {

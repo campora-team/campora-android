@@ -111,7 +111,7 @@ internal fun LegalBrowserPage(
                 .fillMaxWidth()
                 .background(CampusPalette.lightBackground)
                 .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
-                .height(68.dp)
+                .height(62.dp)
         )
         Box(
             Modifier

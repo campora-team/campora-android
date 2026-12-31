@@ -78,7 +78,7 @@ class CourseWidgetConfigActivity : ComponentActivity() {
                     Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
                         CampusHeaderBackDisc(dark = false, ink = ink, onClick = { finish() })
                         Box(
-                            Modifier.fillMaxWidth().statusBarsPadding().height(68.dp),
+                            Modifier.fillMaxWidth().statusBarsPadding().height(62.dp).padding(top = 4.dp, bottom = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text("配置课程动态", style = CampusTypography.topBarTitle, color = ink)

@@ -169,8 +169,8 @@ internal fun isPortalLogin(url: String?): Boolean = runCatching {
             Modifier.fillMaxWidth()
                 .background(bg)
                 .windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
-                .height(68.dp)
-                .padding(start = 74.dp, end = 16.dp),
+                .height(62.dp)
+                .padding(start = 74.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
